@@ -1,113 +1,109 @@
-// scriptTicket.js
-// Renders the ticket from localStorage and enables download
+// Ticket page: ticket.html?id=<order id>
+const $ = (id) => document.getElementById(id);
+const { esc, naira, day, time } = store;
+const student = store.currentStudent();
+const params = new URLSearchParams(window.location.search);
 
-function generateTicketHTML(purchase) {
-    const { id, title, quantity, total, buyer, matric, dept, email, date } = purchase;
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ticket - ${title}</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <style>
-        :root {
-          --bg: #f5f6fb;
-          --bg-elevated: #fff;
-          --text-main: #111827;
-          --text-muted: #6b7280;
-          --accent: #4f46e5;
-          --border-subtle: #e5e7eb;
-          --radius-lg: 18px;
-        }
-        body.dark {
-          --bg: #050816;
-          --bg-elevated: #0b1020;
-          --text-main: #e5e7eb;
-          --text-muted: #9ca3af;
-          --accent: #6366f1;
-          --border-subtle: #1f2933;
-        }
-        body {
-          background: radial-gradient(circle at top left, #e0e7ff 0, var(--bg) 40%, var(--bg) 100%);
-          color: var(--text-main);
-          font-family: Inter, system-ui, Arial, sans-serif;
-          padding: 20px;
-          margin: 0;
-          transition: background 0.3s;
-        }
-        body.dark {
-          background: radial-gradient(circle at top left, #111827 0, #020617 40%, #020617 100%);
-        }
-        .ticket {
-          max-width: 680px;
-          margin: 0 auto;
-          border: 1px solid var(--border-subtle);
-          border-radius: 12px;
-          background: var(--bg-elevated);
-          padding: 24px 20px;
-          box-shadow: 0 8px 32px rgba(15,23,42,0.08);
-        }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .title {
-          font-weight: 700;
-          font-size: 22px;
-          color: var(--accent);
-        }
-        .meta {
-          margin-top: 12px;
-          font-size: 15px;
-          color: var(--text-muted);
-        }
-        .section {
-          margin-top: 18px;
-        }
-        /* QR placeholder removed - ticket will show an instruction text only */
-        @media (max-width: 600px) {
-          .ticket { padding: 12px 4px; }
-          .header { flex-direction: column; align-items: flex-start; gap: 8px; }
-        }
-    </style>
-    <script>
-      (function() {
-        const mql = window.matchMedia('(prefers-color-scheme: dark)');
-        const saved = localStorage.getItem('unitickets-theme');
-        if (saved === 'dark' || (!saved && mql.matches)) {
-          document.body.classList.add('dark');
-        }
-      })();
-    <\/script>
-    </head><body><div class="ticket"><div class="header"><div><div class="title">${title}</div><div style="font-size:12px;color:var(--text-muted)">UniTickets</div></div><div><strong>Ticket #${id}</strong></div></div>
-    <div class="meta">Date: ${date} • Quantity: ${quantity} • Total: ₦${total.toLocaleString()}</div>
-    <div class="section"><strong>Buyer</strong><div style="margin-top:6px">${buyer} • ${matric} • ${dept}</div></div>
-    <div class="section"><strong>Contact</strong><div style="margin-top:6px">${email}</div></div>
-  <div class="section"><div style="font-size:12px;color:var(--text-muted)">Present this ticket at the event entrance.</div></div>
-    </div></body></html>`;
+if (!student) window.location.replace('index.html');
+else renderTicket(store.ticketById(params.get('id'), student.id));
+
+function renderTicket(t) {
+  if (!t) {
+    $('ticketDisplay').innerHTML = '<div class="card empty" style="margin-bottom:24px"><h3>We can’t find that ticket</h3><p>Tickets are kept in the browser you bought them in.</p><a class="btn btn-primary" href="dashboard.html#tickets">My tickets</a></div>';
+    $('downloadTicketBtn').hidden = true;
+    return;
+  }
+
+  const people = t.quantity === 1 ? 'Admits 1' : `Admits ${t.quantity}`;
+  $('ticketDisplay').innerHTML = `
+    <article class="ticket">
+      <div class="ticket-main">
+        <h2>${esc(t.title)}</h2>
+        <ul>
+          <li class="with-icon">${icon('calendar')}${day(t.eventDate, { weekday: 'long', day: 'numeric', month: 'long' })}, ${time(t.eventTime)}</li>
+          <li class="with-icon">${icon('pin')}${esc(t.location)}</li>
+        </ul>
+        <dl class="ticket-people">
+          <div><dt>Name</dt><dd>${esc(t.buyer)}</dd></div>
+          <div><dt>Matric number</dt><dd>${esc(t.matric)}</dd></div>
+          <div><dt>Department</dt><dd>${esc(t.dept)}</dd></div>
+          <div><dt>Email</dt><dd>${esc(t.email)}</dd></div>
+        </dl>
+      </div>
+      <div class="ticket-stub">
+        <p><span class="small muted">Order</span><br><span class="ticket-code">${esc(t.id)}</span></p>
+        <p><strong>${people}</strong><br><span class="muted">${naira(t.total)}</span></p>
+      </div>
+    </article>`;
+
+  if (params.has('new')) {
+    $('ticketStatus').textContent = t.emailed
+      ? `You’re in. We emailed a copy to ${t.email}.`
+      : 'You’re in. No email was sent, so download your ticket and show it at the entrance.';
+  } else {
+    $('ticketStatus').textContent = 'Show this at the entrance.';
+  }
+
+  $('downloadTicketBtn').addEventListener('click', () => downloadTicket(t, people));
 }
 
-function downloadFile(filename, content, mime = 'text/html') {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
+// Draws the ticket as a PNG, which opens on any phone
+async function downloadTicket(t, people) {
+  await Promise.all(['700 64px Gabarito', '400 30px "Reddit Sans"', '700 30px "Reddit Sans"'].map((f) => document.fonts.load(f, 'A₦')));
+
+  const W = 1200, H = 640, STUB = 860;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext('2d');
+
+  c.fillStyle = '#4338ca';
+  c.beginPath();
+  c.roundRect(0, 0, W, H, 40);
+  c.fill();
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.roundRect(24, 24, W - 48, H - 48, 24);
+  c.fill();
+
+  c.strokeStyle = '#7f8399';
+  c.lineWidth = 3;
+  c.setLineDash([12, 12]);
+  c.beginPath();
+  c.moveTo(STUB, 60);
+  c.lineTo(STUB, H - 60);
+  c.stroke();
+  c.fillStyle = '#4338ca';
+  [24, H - 24].forEach((y) => { c.beginPath(); c.arc(STUB, y, 28, 0, 7); c.fill(); });
+
+  // Shrinks long text so it never runs past the tear line
+  const text = (value, x, y, size, { weight = 400, color = '#17182b', family = '"Reddit Sans"', max = STUB - 128 } = {}) => {
+    do { c.font = `${weight} ${size}px ${family}`; } while (c.measureText(value).width > max && --size > 16);
+    c.fillStyle = color;
+    c.fillText(value, x, y);
+  };
+  const muted = '#55586e';
+  const half = { max: 330 };
+
+  text('UniTickets', 72, 104, 30, { weight: 700, family: 'Gabarito', color: '#4338ca' });
+  text(t.title, 72, 196, 64, { weight: 700, family: 'Gabarito' });
+  text(`${day(t.eventDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${time(t.eventTime)}`, 72, 256, 32);
+  text(t.location, 72, 302, 32);
+  [['Name', t.buyer, 72, 400], ['Matric number', t.matric, 460, 400], ['Department', t.dept, 72, 510], ['Email', t.email, 460, 510]].forEach(([label, value, x, y]) => {
+    text(label, x, y, 24, { color: muted, ...half });
+    text(value, x, y + 38, 30, { weight: 700, ...half });
+  });
+  const stub = { max: 250 };
+  text('Order', STUB + 48, 250, 24, { color: muted, ...stub });
+  text(t.id, STUB + 48, 292, 36, { weight: 700, ...stub });
+  text(people, STUB + 48, 372, 36, { weight: 700, ...stub });
+  text(naira(t.total), STUB + 48, 414, 30, { color: muted, ...stub });
+
+  canvas.toBlob((blob) => {
     const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
+    a.href = URL.createObjectURL(blob);
+    a.download = `UniTickets ${t.title.replace(/[^\w ]+/g, '').replace(/ +/g, ' ')} ${t.id}.png`;
     a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }, 'image/png');
 }
-
-function renderTicket() {
-    const purchase = JSON.parse(localStorage.getItem('unitickets-latest-purchase') || 'null');
-    if (!purchase) {
-        document.getElementById('ticketDisplay').innerHTML = '<p style="color:var(--danger);text-align:center;">No ticket data found.</p>';
-        document.getElementById('downloadTicketBtn').style.display = 'none';
-        return;
-    }
-    document.getElementById('ticketDisplay').innerHTML = generateTicketHTML(purchase).replace(/<\/?(html|head|body)[^>]*>/g, '');
-    document.getElementById('downloadTicketBtn').onclick = function() {
-        const html = generateTicketHTML(purchase);
-        downloadFile(`UniTicket-${purchase.title.replace(/\s+/g,'_')}-${purchase.id}.html`, html, 'text/html');
-    };
-}
-
-document.addEventListener('DOMContentLoaded', renderTicket);

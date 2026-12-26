@@ -26,7 +26,7 @@ app.use(session({
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { dotfiles: 'deny' }));
 
 // Email transporter configuration
 // For Gmail: prefer using app password and secure SMTP (host smtp.gmail.com, port 465)
@@ -97,7 +97,11 @@ function emailConfigStatus() {
 }
 
 // Simple purchases persistence (JSON file)
-const DATA_DIR = path.join(__dirname, 'data');
+// The folder name starts with a dot, and express.static above is set to refuse dotfiles.
+// As plain "data/" anyone could open /data/purchases.json and read buyers' details.
+const DATA_DIR = path.join(__dirname, '.data');
+const OLD_DATA_DIR = path.join(__dirname, 'data');
+if (fs.existsSync(OLD_DATA_DIR) && !fs.existsSync(DATA_DIR)) fs.renameSync(OLD_DATA_DIR, DATA_DIR);
 const PURCHASES_FILE = path.join(DATA_DIR, 'purchases.json');
 
 function ensureDataDir() {
@@ -126,101 +130,42 @@ function requireAdmin(req, res, next) {
   return res.status(401).json({ error: 'Unauthorized' });
 }
 
+// Text from the form must be escaped before it goes into the email's HTML
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 // Generate HTML email ticket
 function generateTicketEmail(purchase) {
-  const { 
-    id = "N/A",
-    title = "Event",
-    quantity = 1,
-    total = 0,
-    buyer = "Guest",
-    matric = "N/A",
-    dept = "N/A",
-    email, 
-    date = new Date(). toLocaleString()
- } = purchase;
+  const total = Number(purchase.total) || 0;
+  const rows = [
+    ['When', purchase.eventWhen],
+    ['Where', purchase.location],
+    ['Name', purchase.buyer],
+    ['Matric number', purchase.matric],
+    ['Department', purchase.dept],
+    ['Tickets', purchase.quantity || 1],
+    ['Total', total ? `₦${total.toLocaleString()}` : 'Free'],
+    ['Order', purchase.id],
+    ['Bought', purchase.date],
+  ].filter(([, value]) => value);
 
- const safeTotal = Number(total) || 0;
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #4f46e5, #ec4899); color: white; padding: 20px; border-radius: 8px; text-align: center; }
-        .header h1 { margin: 0; font-size: 28px; }
-        .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.95; }
-        .ticket { border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin: 20px 0; background: #f9fafb; }
-        .section { margin: 16px 0; }
-        .label { font-weight: 600; color: #4f46e5; font-size: 12px; text-transform: uppercase; }
-        .value { font-size: 16px; color: #111827; margin-top: 6px; }
-        .meta { display: flex; justify-content: space-between; gap: 20px; }
-        .meta-item { flex: 1; }
-        .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 24px; border-top: 1px solid #e5e7eb; padding-top: 16px; }
-        .total { font-size: 24px; font-weight: 700; color: #4f46e5; text-align: right; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>🎉 Your Ticket is Ready!</h1>
-          <p>UniTickets - Campus Events, Simplified</p>
-        </div>
-
-        <p>Hi ${buyer},</p>
-        <p>Thank you for your purchase! Your ticket for <strong>${title}</strong> is confirmed and ready to use.</p>
-
-        <div class="ticket">
-          <div class="section">
-            <div class="label">Event</div>
-            <div class="value">${title}</div>
-          </div>
-
-          <div class="meta">
-            <div class="meta-item">
-              <div class="label">Quantity</div>
-              <div class="value">${quantity}</div>
-            </div>
-            <div class="meta-item">
-              <div class="label">Order ID</div>
-              <div class="value">#${id}</div>
-            </div>
-          </div>
-
-          <div class="meta">
-            <div class="meta-item">
-              <div class="label">Matric Number</div>
-              <div class="value">${matric}</div>
-            </div>
-            <div class="meta-item">
-              <div class="label">Department</div>
-              <div class="value">${dept}</div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="label">Purchase Date</div>
-            <div class="value">${date}</div>
-          </div>
-
-          <div class="section" style="text-align: right; border-top: 2px solid #e5e7eb; padding-top: 16px; margin-top: 16px;">
-            <div class="label">Total Amount</div>
-            <div class="total">₦${safeTotal.toLocaleString()}</div>
-          </div>
-        </div>
-
-        <p><strong>Important:</strong> Present this email confirmation or screenshot at the event entrance. Keep this email safe.</p>
-
-        <div class="footer">
-          <p>Questions? Contact us at support@unitickets.edu</p>
-          <p>&copy; 2026 UniTickets. All rights reserved.</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:24px;background:#f3f4f9;color:#17182b;font-family:'Trebuchet MS',Arial,sans-serif;font-size:16px;line-height:1.5">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden">
+    <div style="background:#4338ca;color:#ffffff;padding:24px">
+      <p style="margin:0 0 4px">UniTickets</p>
+      <h1 style="margin:0;font-size:26px;line-height:1.2">${esc(purchase.title)}</h1>
+    </div>
+    <div style="padding:24px">
+      <p style="margin:0 0 16px">Hi ${esc(purchase.buyer)}, your ticket is confirmed. Show this email at the entrance.</p>
+      <table role="presentation" style="width:100%;border-collapse:collapse">
+        ${rows.map(([label, value]) => `<tr><td style="padding:6px 16px 6px 0;color:#55586e">${label}</td><td style="padding:6px 0;font-weight:bold">${esc(value)}</td></tr>`).join('')}
+      </table>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 // POST endpoint to send ticket email
@@ -269,8 +214,8 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), emailConfig: emailConfigStatus() });
 });
 
-// Debug endpoint: attempt to send a quick test email to ?to=you@domain
-app.get('/api/test-email', async (req, res) => {
+// Debug endpoint: send a quick test email to ?to=you@domain. Admin only, so strangers can't send mail from your account.
+app.get('/api/test-email', requireAdmin, async (req, res) => {
   const to = req.query.to;
   if (!to) return res.status(400).json({ error: 'Missing `to` query parameter' });
 

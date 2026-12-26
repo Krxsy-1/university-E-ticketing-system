@@ -1,99 +1,95 @@
-const loginForm = document.getElementById("loginForm");
-        const studentModeBtn = document.getElementById("studentModeBtn");
-        const adminModeBtn = document.getElementById("adminModeBtn");
-        const studentFields = document.getElementById("studentFields");
-        const adminFields = document.getElementById("adminFields");
-        const rightSubtitle = document.getElementById("rightSubtitle");
+// Login page: log in, register and reset password
+const $ = (id) => document.getElementById(id);
 
-        let loginMode = "student"; // default mode
+let mode = 'student';
 
-        // Toggle between Student and Admin login
-        function setLoginMode(mode) {
-            loginMode = mode;
-            
-            if (mode === "student") {
-                studentFields.style.display = "block";
-                adminFields.style.display = "none";
-                studentModeBtn.classList.add("active");
-                adminModeBtn.classList.remove("active");
-                rightSubtitle.innerText = "Use your student credentials to access your dashboard.";
-            } else {
-                studentFields.style.display = "none";
-                adminFields.style.display = "block";
-                studentModeBtn.classList.remove("active");
-                adminModeBtn.classList.add("active");
-                rightSubtitle.innerText = "Use your administrator credentials to manage events and users.";
-            }
-        }
+function setMode(next) {
+  mode = next;
+  const student = mode === 'student';
+  $('studentFields').hidden = !student;
+  $('adminFields').hidden = student;
+  $('studentModeBtn').setAttribute('aria-pressed', student);
+  $('adminModeBtn').setAttribute('aria-pressed', !student);
+  $('loginSubtitle').textContent = student
+    ? 'Use your student ID to open your dashboard.'
+    : 'Use the admin email to manage events.';
+  $('demoNote').innerHTML = student
+    ? 'Demo login: ID <strong>201109012</strong>, password <strong>demo1234</strong>'
+    : 'Demo login: <strong>admin@university.edu</strong>, password <strong>admin1234</strong>';
+}
 
-        studentModeBtn.addEventListener("click", () => setLoginMode("student"));
-        adminModeBtn.addEventListener("click", () => setLoginMode("admin"));
+$('studentModeBtn').addEventListener('click', () => setMode('student'));
+$('adminModeBtn').addEventListener('click', () => setMode('admin'));
 
-        loginForm.addEventListener("submit", (e) => {
-            e.preventDefault();
+function showPanel(register) {
+  $('registerPanel').hidden = !register;
+  $('loginPanel').hidden = register;
+  $('leftTitle').textContent = register ? 'Join UniTickets' : 'Hello, welcome';
+  $('leftText').textContent = register ? 'Already have an account?' : 'Don’t have an account yet?';
+  $('switchBtn').textContent = register ? 'Log in' : 'Register';
+}
 
-            // show spinner and disable login button for feedback
-            const loginBtn = document.getElementById('loginButton');
-            const spinner = document.getElementById('loginSpinner');
-            const btnText = document.getElementById('loginBtnText');
-            if (loginBtn) loginBtn.disabled = true;
-            if (spinner) spinner.style.display = 'inline-grid';
-            if (btnText) btnText.style.opacity = '0.6';
+$('switchBtn').addEventListener('click', () => {
+  const register = $('registerPanel').hidden;
+  showPanel(register);
+  $(register ? 'regName' : 'studentId').focus();
+});
 
-            if (loginMode === "student") {
-                const studentId = document.getElementById("studentId").value.trim();
-                const password = document.getElementById("password").value.trim();
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const button = $('loginButton');
+  setBusy(button, 'Logging in...');
 
-                if (studentId === "201109012" && password === "demo1234") {
-                    // Successful login - give a quick visual pause then redirect
-                    setTimeout(() => { window.location.href = "dashboard.html"; }, 600);
-                } else {
-                    if (window.showError) showError('Invalid credentials', 'Use demo: 201109012 / demo1234'); else alert("Invalid credentials. Use demo: 201109012 / demo1234");
-                    if (window.logger && window.logger.warn) window.logger.warn('Student login failed for', studentId);
-                    // restore button state
-                    if (loginBtn) loginBtn.disabled = false;
-                    if (spinner) spinner.style.display = 'none';
-                    if (btnText) btnText.style.opacity = '1';
-                }
-            } else {
-                const adminEmail = document.getElementById("adminEmail").value.trim();
-                const adminPassword = document.getElementById("adminPassword").value.trim();
+  const student = mode === 'student';
+  const ok = student
+    ? await store.login($('studentId').value.trim(), $('password').value)
+    : store.loginAdmin($('adminEmail').value.trim(), $('adminPassword').value);
 
-                if (adminEmail === "admin@university.edu" && adminPassword === "admin1234") {
-                    // Successful admin login - give a quick visual pause then redirect
-                    setTimeout(() => { window.location.href = "administrator.html"; }, 600);
-                } else {
-                    if (window.showError) showError('Invalid credentials', 'Use demo: admin@university.edu / admin1234'); else alert("Invalid credentials. Use demo: admin@university.edu / admin1234");
-                    if (window.logger && window.logger.warn) window.logger.warn('Admin login failed for', adminEmail);
-                    // restore button state
-                    if (loginBtn) loginBtn.disabled = false;
-                    if (spinner) spinner.style.display = 'none';
-                    if (btnText) btnText.style.opacity = '1';
-                }
-            }
-        });
+  if (ok) {
+    window.location.href = student ? 'dashboard.html' : 'administrator.html';
+    return;
+  }
+  setBusy(button);
+  const field = $(student ? 'password' : 'adminPassword');
+  setFieldError(field, student ? 'That ID and password don’t match.' : 'That email and password don’t match.');
+  field.focus();
+});
 
-        const toggle = document.getElementById("darkToggle");
-        const body = document.body;
+$('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const id = $('regId').value.trim();
+  const password = $('regPassword').value;
+  const result = await store.register({ id, name: $('regName').value.trim(), email: $('regEmail').value.trim(), password });
+  if (result.error) {
+    setFieldError($(result.field), result.error);
+    $(result.field).focus();
+    return;
+  }
+  await store.login(id, password);
+  window.location.href = 'dashboard.html';
+});
 
-        function applyTheme(theme) {
-            if (theme === "dark") {
-                body.classList.add("dark");
-                toggle.checked = true;
-            } 
-            else 
-            {
-                body.classList.remove("dark");
-                toggle.checked = false;
-            }
-        }
+$('forgotBtn').addEventListener('click', () => $('resetDialog').showModal());
 
-        // Get saved theme (already applied in HEAD, but update toggle state)
-        const currentTheme = localStorage.getItem("unitickets-theme");
-        applyTheme(currentTheme || "light");
+$('resetForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!validateForm(e.target)) return;
+  const id = $('resetId').value.trim();
+  const result = await store.resetPassword(id, $('resetEmail').value.trim(), $('resetPassword').value);
+  if (result.error) {
+    setFieldError($(result.field), result.error);
+    $(result.field).focus();
+    return;
+  }
+  e.target.reset();
+  $('resetDialog').close();
+  $('studentId').value = id;
+  $('password').value = '';
+  $('password').focus();
+  showSuccess('Password changed', 'Log in with your new password.');
+});
 
-        toggle.addEventListener("change", () => {
-        const newTheme = toggle.checked ? "dark" : "light";
-        applyTheme(newTheme);
-        localStorage.setItem("unitickets-theme", newTheme);
-        });
+// Coming back with the browser's back button can restore a stuck "Logging in..." button
+window.addEventListener('pageshow', (e) => { if (e.persisted) setBusy($('loginButton')); });

@@ -1,141 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Buy Ticket — UniTickets</title>
-    <link rel="stylesheet" href="appStyles.css">
-    <link rel="stylesheet" href="buyTicketStyles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <script>
-        // Apply theme immediately before page renders (prevents flash of light mode)
-        (function() {
-            const savedTheme = localStorage.getItem('unitickets-theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout | UniTickets</title>
+  <meta name="description" content="Buy a ticket for a campus event.">
+  <meta name="theme-color" content="#f3f4f9">
+  <meta property="og:title" content="UniTickets">
+  <meta property="og:description" content="Find campus events, buy a ticket and keep it on your phone.">
+  <meta property="og:image" content="https://unitickets.netlify.app/images/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="toast-container"></div>
+  <div class="narrow">
+    <header class="page-header">
+      <a class="icon-btn" href="dashboard.html#events" aria-label="Back to events"><i data-icon="back"></i></a>
+      <h1>Checkout</h1>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark mode"><i data-icon="moon"></i></button>
+    </header>
 
-    <div class="buy-page">
-        <div class="buy-header">
-            <button class="buy-back-btn" onclick="window.location.href='dashboard.html';" title="Back to dashboard">
-                <i class="fa-solid fa-arrow-left"></i>
-            </button>
-            <h1>Checkout</h1>
-        </div>
-
-        <div class="buy-layout">
-            <!-- Main checkout form -->
-            <div class="buy-main">
-                <!-- Event Summary -->
-                <div class="event-summary">
-                    <h3 id="eventTitle">Event Title</h3>
-                    <div class="event-summary-meta">
-                        <span><i class="fa-regular fa-calendar"></i> <span id="eventDate">Date</span></span>
-                        <span><i class="fa-regular fa-clock"></i> <span id="eventTime">Time</span></span>
-                        <span><i class="fa-solid fa-location-dot"></i> <span id="eventLocation">Venue</span></span>
-                    </div>
-                </div>
-
-                <!-- Attendee Information Form -->
-                <div class="form-card">
-                    <h3><i class="fa-solid fa-user"></i> Attendee Information</h3>
-                    <form id="checkoutForm">
-                        <div class="form-group">
-                            <label for="buyerName">Full Name</label>
-                            <input type="text" id="buyerName" name="name" placeholder="Enter your full name" required />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="buyerMatricNumber">Matric Number</label>
-                            <input type="text" id="buyerMatricNumber" name="matricNumber" placeholder="e.g., 201109012" required />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="buyerDepartment">Department</label>
-                            <input type="text" id="buyerDepartment" name="department" placeholder="Your department" required />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="buyerEmail">Email Address</label>
-                            <input type="email" id="buyerEmail" name="email" placeholder="you@elizadeuniversity.edu.ng" required />
-                        </div>
-
-                        <div class="form-group">
-                            <label>Quantity</label>
-                            <div class="qty-selector">
-                                <button type="button" class="qty-btn" onclick="decrementQty();">−</button>
-                                <input type="number" id="qty" class="qty-input" min="1" value="1" readonly />
-                                <button type="button" class="qty-btn" onclick="incrementQty();">+</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="action-buttons">
-                    <button id="proceedBtn" class="btn btn-primary">
-                        <i class="fa-solid fa-lock"></i>
-                        Proceed to Payment
-                    </button>
-                    <button id="cancelBtn" class="btn btn-ghost">
-                        <i class="fa-solid fa-times"></i>
-                        Cancel
-                    </button>
-                        <button id="downloadTicketBtn" class="btn btn-success" style="display:none;margin-left:8px;">
-                            <i class="fa-solid fa-ticket"></i>
-                            Download Ticket
-                        </button>
-                </div>
-            </div>
-
-            <!-- Order Summary Sidebar -->
-            <div class="order-summary">
-                <h3>Order Summary</h3>
-                <div class="order-line">
-                    <span id="summaryEventName">Event</span>
-                    <span id="summaryPrice">₦0</span>
-                </div>
-                <div class="order-line">
-                    <span>Quantity: <span id="summaryQty">1</span></span>
-                </div>
-                <div class="order-line">
-                    <span>Subtotal</span>
-                    <span id="subtotal">₦0</span>
-                </div>
-                <div class="order-line">
-                    <span>Service Fee (0%)</span>
-                    <span>₦0</span>
-                </div>
-                <div class="order-line total">
-                    <span>Total Amount</span>
-                    <span class="order-total-amount" id="totalAmount">₦0</span>
-                </div>
-
-                <div class="action-buttons" style="margin-top: 14px;">
-                    <button id="proceedBtnSidebar" class="btn btn-primary" style="width: 100%;">
-                        <i class="fa-solid fa-credit-card"></i>
-                        Pay Now
-                    </button>
-                </div>
-
-                <p class="disclaimer">
-                    ✓ Secure payment<br>
-                    ✓ Instant ticket delivery<br>
-                    ✓ Money-back guarantee
-                </p>
-            </div>
-        </div>
+    <div class="card empty" id="noEvent" hidden>
+      <h3 id="noEventTitle">Pick an event first</h3>
+      <p id="noEventText">Choose an event from the list to buy a ticket.</p>
+      <a class="btn btn-primary" href="dashboard.html#events">See events</a>
     </div>
 
-    <script src="logger.js"></script>
-    <script src="scriptBuyTicket.js"></script>
-    <script src="toast.js"></script>
+    <main class="buy-layout" id="checkout" hidden>
+      <div class="buy-main">
+        <section class="card event-summary">
+          <img id="eventImage" alt="" width="144" height="81">
+          <div>
+            <h2 id="eventTitle"></h2>
+            <p class="muted" id="eventWhen"></p>
+            <p class="muted" id="eventLocation"></p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Your details</h2>
+          <form id="checkoutForm" novalidate>
+          <div class="field">
+            <label for="buyerName">Full name</label>
+            <input id="buyerName" type="text" autocomplete="name" data-missing="Enter your full name." required>
+          </div>
+          <div class="field">
+            <label for="buyerMatricNumber">Matric number</label>
+            <input id="buyerMatricNumber" type="text" inputmode="numeric" data-missing="Enter your matric number." required>
+          </div>
+          <div class="field">
+            <label for="buyerDepartment">Department</label>
+            <input id="buyerDepartment" type="text" placeholder="e.g. Computer Science" data-missing="Enter your department." required>
+          </div>
+          <div class="field">
+            <label for="buyerEmail">Email</label>
+            <input id="buyerEmail" type="email" autocomplete="email" data-missing="Enter your email." required>
+          </div>
+            <div class="field" style="margin-bottom:0">
+              <span class="label" id="qtyLabel">Quantity</span>
+              <div class="qty" role="group" aria-labelledby="qtyLabel">
+                <button type="button" class="icon-btn" id="qtyMinus" aria-label="One less ticket"><i data-icon="minus"></i></button>
+                <output id="qty" aria-live="polite">1</output>
+                <button type="button" class="icon-btn" id="qtyPlus" aria-label="One more ticket"><i data-icon="plus"></i></button>
+                <span class="small muted" id="ticketsLeft"></span>
+              </div>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="card order-summary">
+        <h2>Order summary</h2>
+        <dl class="order-lines">
+          <div><dt>Price per ticket</dt><dd id="unitPrice"></dd></div>
+          <div><dt>Quantity</dt><dd id="summaryQty">1</dd></div>
+          <div class="total"><dt>Total</dt><dd id="totalAmount"></dd></div>
+        </dl>
+        <fieldset class="pay-with" id="payWith">
+          <legend>Pay with</legend>
+          <label><input type="radio" name="method" value="wallet" form="checkoutForm"><span>Wallet<small id="walletNote"></small></span></label>
+          <label><input type="radio" name="method" value="card" form="checkoutForm" checked><span>Demo card<small>Nothing is charged</small></span></label>
+        </fieldset>
+        <p class="field-error" id="payError" role="alert" style="margin-bottom:8px"></p>
+        <div class="stack">
+          <button type="submit" form="checkoutForm" class="btn btn-primary" id="payBtn">Pay</button>
+          <a class="btn btn-ghost" href="dashboard.html#events">Cancel</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="logger.js"></script>
+  <script src="toast.js"></script>
+  <script src="eventManager.js"></script>
+  <script src="store.js"></script>
+  <script src="scriptBuyTicket.js"></script>
 </body>
 </html>

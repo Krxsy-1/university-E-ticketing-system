@@ -1,502 +1,164 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UniTickets Dashboard</title>
-    <link rel="stylesheet" href="dashboardStyles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <script>
-        // Apply theme immediately before page renders (prevents flash of light mode)
-        (function() {
-            const savedTheme = localStorage.getItem('unitickets-theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard | UniTickets</title>
+  <meta name="description" content="Your campus events, tickets and wallet.">
+  <meta name="theme-color" content="#f3f4f9">
+  <meta property="og:title" content="UniTickets">
+  <meta property="og:description" content="Find campus events, buy a ticket and keep it on your phone.">
+  <meta property="og:image" content="https://unitickets.netlify.app/images/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="toast-container"></div>
-
   <div class="app-shell">
     <header class="navbar">
       <div class="nav-left">
-        <div class="nav-logo">U</div>
-        <div class="nav-title">
-          <span>UniTickets</span>
-          <span>Campus events, simplified</span>
-        </div>
+        <div class="logo" aria-hidden="true">U</div>
+        <div class="nav-title"><strong>UniTickets</strong></div>
       </div>
 
-      <!-- Hamburger Button (visible on mobile) -->
-      <button class="hamburger" id="hamburgerButton" aria-label="Toggle menu" aria-expanded="false">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-
-      <nav class="nav-links" id="navLinks">
-        <a href="#" class="nav-link active"><i class="fa-solid fa-grid-2"></i> Dashboard</a>
-        <a href="#" class="nav-link"><i class="fa-solid fa-ticket"></i> My Tickets</a>
-        <a href="#" class="nav-link"><i class="fa-solid fa-calendar-days"></i> Student Events</a>
-        <a href="#" class="nav-link"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="#dashboard" class="nav-link"><i data-icon="home"></i>Dashboard</a>
+        <a href="#tickets" class="nav-link"><i data-icon="ticket"></i>My tickets</a>
+        <a href="#events" class="nav-link"><i data-icon="calendar"></i>Events</a>
+        <a href="#notifications" class="nav-link"><i data-icon="bell"></i>Notifications<span class="count" id="unreadCount" hidden></span></a>
       </nav>
 
       <div class="nav-right">
-        <button class="icon-button" id="themeToggle" aria-label="Toggle dark mode">
-          <i class="fa-solid fa-moon"></i>
-        </button>
-        <div class="profile-chip">
-          <div class="profile-avatar">K</div>
-          <div class="profile-info">
-            <div class="profile-name">Kristen</div>
-            <div class="profile-role">Student</div>
-          </div>
-        </div>
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark mode"><i data-icon="moon"></i></button>
+        <div class="profile"><span class="avatar" id="avatar" aria-hidden="true"></span><span><strong id="profileName"></strong><br><span class="small muted">Student</span></span></div>
+        <button type="button" class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out"><i data-icon="logout"></i></button>
+        <button type="button" class="icon-btn hamburger" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><i data-icon="menu"></i></button>
       </div>
     </header>
 
-    <!-- MAIN LAYOUT -->
     <main class="main-layout">
-      <section>
-        <section class="hero-card">
-          <div class="hero-top">
-            <div class="hero-text">
-              <div class="hero-greeting">
-                Welcome back,
-            </div>
-              <div class="hero-name">
-                Hello, Kristen 👋
-            </div>
-              <div class="hero-subtitle">
-                Here’s what’s happening on campus this week.
-            </div>
-              <div class="hero-pill">
-                <i class="fa-solid fa-sparkles"></i>
-              </div>
-            </div>
-          </div>
-
-          <div class="hero-stats">
-            <div class="stat-card">
-              <div class="stat-label">
-                <i class="fa-solid fa-calendar-check"></i>
-                Events attended
-              </div>
-              <div class="stat-value">
-                10
-            </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-label">
-                <i class="fa-solid fa-ticket"></i>
-                Tickets purchased
-              </div>
-              <div class="stat-value">
-                15
-            </div>
-            </div>
-
-            <div class="stat-card wallet-highlight">
-              <div class="stat-label">
-                <i class="fa-solid fa-wallet"></i>
-                Wallet balance
-              </div>
-              <div class="stat-value">
-                ₦2,500
-            </div>
-              <div class="stat-meta">
-                Top up before your next event
-            </div>
-            </div>
-          </div>
-
-          <!-- SEARCH + FILTER -->
-          <section class="search-section">
-            <div class="search-row">
-              <div class="search-input-wrap">
-                <i class="fa-solid fa-magnifying-glass search-input-icon"></i>
-                <input
-                  type="text"
-                  class="search-input"
-                  placeholder="Search events by name, club, or venue..."
-                  id="searchInput"
-                />
-                <span class="search-input-clear" id="searchClear">
-                  <i class="fa-solid fa-xmark"></i>
-                </span>
-              </div>
+      <div>
+        <!-- Dashboard -->
+        <div class="view" data-view="dashboard">
+          <section class="card">
+            <h1 id="greeting">Hello</h1>
+            <p class="muted" id="heroText"></p>
+            <dl class="hero-stats">
+              <div class="stat"><dt><i data-icon="calendar"></i>Events attended</dt><dd id="statAttended">0</dd></div>
+              <div class="stat"><dt><i data-icon="ticket"></i>Tickets bought</dt><dd id="statTickets">0</dd></div>
+              <div class="stat"><dt><i data-icon="wallet"></i>Wallet balance</dt><dd id="statWallet">₦0</dd></div>
+            </dl>
+            <div class="search">
+              <i data-icon="search"></i>
+              <input type="search" id="searchInput" placeholder="Search by event or venue" aria-label="Search by event or venue" autocomplete="off">
+              <button type="button" class="icon-btn" aria-label="Clear search" hidden><i data-icon="x"></i></button>
             </div>
           </section>
-        </section>
+          <section class="section">
+            <header class="section-header">
+              <h2>Upcoming events</h2>
+              <p id="eventsCount" aria-live="polite"></p>
+            </header>
+            <div class="events-grid" id="homeGrid"></div>
+          </section>
+        </div>
 
-        <!-- EVENTS -->
-        <section class="events-section">
-          <div class="section-header">
-            <div>
-              <div class="section-title">
-                Upcoming events
-                <span>
-                    4 this week
-                </span>
-              </div>
-              <div class="section-subtitle">
-                Discover what’s happening around you and grab your tickets early.
-              </div>
+        <!-- My tickets -->
+        <div class="view" data-view="tickets" hidden>
+          <header class="section-header"><h1>My tickets</h1></header>
+          <div id="ticketsView"></div>
+        </div>
+
+        <!-- Events -->
+        <div class="view" data-view="events" hidden>
+          <header class="section-header"><h1>Events</h1><p id="allCount" aria-live="polite"></p></header>
+          <div class="filters">
+            <div class="search">
+              <i data-icon="search"></i>
+              <input type="search" id="allSearch" placeholder="Search by event or venue" aria-label="Search by event or venue" autocomplete="off">
+              <button type="button" class="icon-btn" aria-label="Clear search" hidden><i data-icon="x"></i></button>
             </div>
+            <select id="categoryFilter" aria-label="Event type">
+              <option value="">All types</option>
+              <option value="academic">Academic</option>
+              <option value="social">Social</option>
+              <option value="music">Live music</option>
+              <option value="sports">Sports</option>
+              <option value="career">Career</option>
+              <option value="other">Other</option>
+            </select>
           </div>
+          <div class="events-grid" id="allGrid"></div>
+        </div>
 
-          <div class="events-grid">
-            <!-- EVENT 1 -->
-            <article class="event-card">
-              <div class="event-banner">
-                <img src="/images/image1.jpeg">
-                <div class="event-tag">
-                  <i class="fa-solid fa-bolt"></i>
-                  Featured
-                </div>
-              </div>
-              <div class="event-body">
-                <div class="event-title-row">
-                  <h3 class="event-title">
-                    Tech Innovation Night
-                </h3>
-                  <div class="event-location-pill">
-                    <i class="fa-solid fa-location-dot"></i>
-                    PFA Main Auditorium
-                  </div>
-                </div>
-                <div class="event-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    Fri, 13 March
-                </span>
-                  <span><i class="fa-regular fa-clock"></i> 
-                    6:00 PM
-                </span>
-                  <span><i class="fa-solid fa-users"></i> 
-                    120 going
-                </span>
-                </div>
-                <div class="event-footer">
-                  <div class="event-price">
-                    <span class="event-price-main">
-                        ₦3,000
-                    </span>
-                    <span class="event-price-note">
-                        Early bird ends in 2 days
-                    </span>
-                  </div>
-                  <div class="event-actions">
-                    <button class="btn btn-primary">
-                      <i class="fa-solid fa-ticket"></i>
-                      Buy ticket
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
+        <!-- Notifications -->
+        <div class="view" data-view="notifications" hidden>
+          <header class="section-header"><h1>Notifications</h1></header>
+          <ul class="card notes" id="notesList"></ul>
+        </div>
+      </div>
 
-            <!-- EVENT 2 -->
-            <article class="event-card">
-              <div class="event-banner" style="background: linear-gradient(135deg, #22c55e, #0ea5e9);">
-                <img src="/images/image3.jpeg">
-                <div class="event-tag">
-                  <i class="fa-solid fa-star"></i>
-                  Club event
-                </div>
-              </div>
-              <div class="event-body">
-                <div class="event-title-row">
-                  <h3 class="event-title">
-                    Literary & Arts Night
-                </h3>
-                  <div class="event-location-pill">
-                    <i class="fa-solid fa-location-dot"></i>
-                    Law Auditorium
-                  </div>
-                </div>
-                <div class="event-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    Sat, 14 March
-                </span>
-                  <span><i class="fa-regular fa-clock"></i> 
-                    4:30 PM
-                </span>
-                  <span><i class="fa-solid fa-users"></i> 
-                    80 going
-                </span>
-                </div>
-                <div class="event-footer">
-                  <div class="event-price">
-                    <span class="event-price-main">
-                        ₦1,500
-                    </span>
-                    <span class="event-price-note">
-                        Free for club members
-                    </span>
-                  </div>
-                  <div class="event-actions">
-                    <button class="btn btn-ghost">
-                      <i class="fa-regular fa-eye"></i>
-                      Details
-                    </button>
-                    <button class="btn btn-primary">
-                      <i class="fa-solid fa-ticket"></i>
-                      Buy ticket
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- EVENT 3 -->
-            <article class="event-card">
-              <div class="event-banner" style="background: linear-gradient(135deg, #f97316, #ec4899);">
-                <img src="/images/image2.jpeg">
-                <div class="event-tag">
-                  <i class="fa-solid fa-music"></i>
-                  Live music
-                </div>
-              </div>
-              <div class="event-body">
-                <div class="event-title-row">
-                  <h3 class="event-title">
-                    Campus Live Concert
-                </h3>
-                  <div class="event-location-pill">
-                    <i class="fa-solid fa-location-dot"></i>
-                    Elizade University Sports Complex
-                  </div>
-                </div>
-                <div class="event-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    Sun, 15 March
-                </span>
-                  <span><i class="fa-regular fa-clock"></i> 
-                    7:30 PM
-                </span>
-                  <span><i class="fa-solid fa-users"></i> 
-                    250 going
-                </span>
-                </div>
-                <div class="event-footer">
-                  <div class="event-price">
-                    <span class="event-price-main">
-                        ₦5,000
-                    </span>
-                    <span class="event-price-note">
-                        VIP passes available
-                    </span>
-                  </div>
-                  <div class="event-actions">
-                    <button class="btn btn-primary">
-                      <i class="fa-solid fa-ticket"></i>
-                      Buy ticket
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            <!-- EVENT 4 -->
-            <article class="event-card">
-              <div class="event-banner" style="background: linear-gradient(135deg, #0ea5e9, #6366f1);">
-                <img src="/images/image4.jpeg">
-                <div class="event-tag">
-                  <i class="fa-solid fa-graduation-cap"></i>
-                  Academic
-                </div>
-              </div>
-              <div class="event-body">
-                <div class="event-title-row">
-                  <h3 class="event-title">
-                    Career & Internship Fair
-                </h3>
-                  <div class="event-location-pill">
-                    <i class="fa-solid fa-location-dot"></i>
-                    PFA Main Auditorium
-                  </div>
-                </div>
-                <div class="event-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    Wed, 18 March
-                </span>
-                  <span><i class="fa-regular fa-clock"></i> 
-                    10:00 AM
-                </span>
-                  <span><i class="fa-solid fa-users"></i> 
-                    300 registered
-                </span>
-                </div>
-                <div class="event-footer">
-                  <div class="event-price">
-                    <span class="event-price-main">
-                        Free
-                    </span>
-                    <span class="event-price-note">
-                        Registration required
-                    </span>
-                  </div>
-                  <div class="event-actions">
-                    <button class="btn btn-primary">
-                      <i class="fa-solid fa-ticket"></i>
-                      Register
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-        </section>
-      </section>
-
-      <!-- RIGHT: WALLET + UPCOMING -->
       <aside class="side-panel">
-        <!-- WALLET -->
-        <section class="panel-card">
-          <div class="panel-header">
-            <div class="panel-title">
-              <i class="fa-solid fa-wallet"></i>
-              Wallet
-            </div>
-          </div>
-          <div class="wallet-balance">
-            ₦2,500
-        </div>
-          <div class="wallet-meta">
-            Use your wallet for faster checkout and exclusive discounts.
-        </div>
+        <section class="card">
+          <div class="panel-title"><h2 class="with-icon"><i data-icon="wallet"></i>Wallet</h2></div>
+          <p class="wallet-balance" id="walletBalance">₦0</p>
+          <p class="muted">Pay from here at checkout.</p>
           <div class="wallet-actions">
-            <button class="btn btn-primary" style="flex: 1;">
-              <i class="fa-solid fa-plus"></i>
-              Top up
-            </button>
-            <button class="btn btn-ghost" style="flex: 1;">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-              History
-            </button>
+            <button type="button" class="btn btn-primary" id="topUpBtn"><i data-icon="plus"></i>Top up</button>
+            <button type="button" class="btn btn-ghost" id="historyBtn"><i data-icon="history"></i>History</button>
           </div>
-          <div class="wallet-pill">
-            <i class="fa-solid fa-bolt"></i>
-            Auto‑top‑up off
-          </div>
+          <label class="setting">
+            <span><strong>Auto top up</strong><br><span class="small muted">Adds what’s missing when you pay.</span></span>
+            <span class="switch"><input type="checkbox" id="autoTopUp" aria-label="Auto top up"><span></span></span>
+          </label>
         </section>
 
-        <!-- UPCOMING TICKETS -->
-        <section class="panel-card">
-          <div class="panel-header">
-            <div class="panel-title">
-              <i class="fa-solid fa-ticket"></i>
-              Your tickets
-            </div>
-          </div>
-
-          <div class="upcoming-list">
-            <div class="upcoming-item">
-              <div class="upcoming-item-main">
-                <div class="upcoming-title">
-                    Tech Innovation Night
-                </div>
-                <div class="upcoming-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    13 Mar • 6:00 PM
-                </span>
-                  <span><i class="fa-solid fa-location-dot"></i> 
-                    PFA Main Auditorium
-                </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="upcoming-item">
-              <div class="upcoming-item-main">
-                <div class="upcoming-title">
-                    Literary & Arts Night
-                </div>
-                <div class="upcoming-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    14 Mar • 4:30 PM
-                </span>
-                  <span><i class="fa-solid fa-location-dot"></i> 
-                    Law Auditorium
-                </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="upcoming-item">
-              <div class="upcoming-item-main">
-                <div class="upcoming-title">
-                    Career & Internship Fair
-                </div>
-                <div class="upcoming-meta">
-                  <span><i class="fa-regular fa-calendar"></i> 
-                    18 Mar • 10:00 AM
-                </span>
-                  <span><i class="fa-solid fa-location-dot"></i> 
-                    PFA Main Auditorium
-                </span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <section class="card" id="miniPanel">
+          <div class="panel-title"><h2 class="with-icon"><i data-icon="ticket"></i>Your tickets</h2></div>
+          <div class="mini-list" id="miniTickets"></div>
         </section>
       </aside>
     </main>
   </div>
 
-  <script src="eventManager.js"></script>
-  <script src="scriptdashboard.js"></script>
+  <dialog id="eventDialog" aria-labelledby="eventDialogTitle"></dialog>
 
-  <!-- Hamburger Menu Toggle -->
-  <script>
-    const hamburgerBtn = document.getElementById('hamburgerButton');
-    const navLinks = document.getElementById('navLinks');
+  <dialog id="topUpDialog" class="small-dialog" aria-labelledby="topUpTitle">
+    <div class="dialog-head">
+      <h2 id="topUpTitle">Top up wallet</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <p class="muted" style="margin-bottom:16px">Demo money. No real payment is taken.</p>
+    <form id="topUpForm" novalidate>
+      <div class="presets">
+        <button type="button" class="btn btn-ghost" data-amount="1000">₦1,000</button>
+        <button type="button" class="btn btn-ghost" data-amount="2000">₦2,000</button>
+        <button type="button" class="btn btn-ghost" data-amount="5000">₦5,000</button>
+        <button type="button" class="btn btn-ghost" data-amount="10000">₦10,000</button>
+      </div>
+      <div class="field">
+        <label for="topUpAmount">Amount in naira</label>
+        <input type="number" id="topUpAmount" inputmode="numeric" min="100" max="100000" step="1" data-missing="Enter an amount." required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Add money</button>
+    </form>
+  </dialog>
 
-    if (hamburgerBtn && navLinks) {
-      // Toggle menu on hamburger click
-      hamburgerBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = hamburgerBtn.classList.toggle('open');
-        navLinks.classList.toggle('open');
-        hamburgerBtn.setAttribute('aria-expanded', isOpen);
-      });
+  <dialog id="historyDialog" class="small-dialog" aria-labelledby="historyTitle">
+    <div class="dialog-head">
+      <h2 id="historyTitle">Wallet history</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <ul class="log" id="historyList"></ul>
+  </dialog>
 
-      // Close menu when clicking on a nav link
-      navLinks.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-          hamburgerBtn.classList.remove('open');
-          navLinks.classList.remove('open');
-          hamburgerBtn.setAttribute('aria-expanded', false);
-        });
-      });
-
-      // Close menu when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!hamburgerBtn.contains(e.target) && !navLinks.contains(e.target)) {
-          hamburgerBtn.classList.remove('open');
-          navLinks.classList.remove('open');
-          hamburgerBtn.setAttribute('aria-expanded', false);
-        }
-      });
-
-      // Close menu when pressing Escape
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && hamburgerBtn.classList.contains('open')) {
-          hamburgerBtn.classList.remove('open');
-          navLinks.classList.remove('open');
-          hamburgerBtn.setAttribute('aria-expanded', false);
-        }
-      });
-    }
-  </script>
-
+  <script src="icons.js"></script>
   <script src="logger.js"></script>
   <script src="toast.js"></script>
+  <script src="eventManager.js"></script>
+  <script src="store.js"></script>
+  <script src="scriptdashboard.js"></script>
 </body>
 </html>

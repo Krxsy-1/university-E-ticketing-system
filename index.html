@@ -1,161 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <title>University E-ticketing System</title>
-    <script>
-        // Apply theme immediately before page renders (prevents flash of light mode)
-        (function() {
-            const savedTheme = localStorage.getItem('unitickets-theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in to UniTickets</title>
+  <meta name="description" content="Log in to find campus events and buy tickets.">
+  <meta name="theme-color" content="#f3f4f9">
+  <meta property="og:title" content="UniTickets">
+  <meta property="og:description" content="Find campus events, buy a ticket and keep it on your phone.">
+  <meta property="og:image" content="https://unitickets.netlify.app/images/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
-<body>
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="toast-container"></div>
-    <div class="toggle">
-        <span class="toggle-label">
-            <i class="fa-regular fa-moon"></i>
-                Dark Mode
-        </span>
+<body class="login-page">
+  <label class="theme-corner">
+    <i data-icon="moon"></i><b>Dark mode</b>
+    <span class="switch"><input type="checkbox" data-theme-toggle aria-label="Dark mode"><span></span></span>
+  </label>
 
-        <label class="toggle-switch">
-            <input type="checkbox" id="darkToggle" />
-                <span class="toggle-slider"></span>
-        </label>
+  <div class="logo" role="img" aria-label="UniTickets">U</div>
+
+  <main class="auth">
+    <section class="left">
+      <div>
+        <h1 id="leftTitle">Hello, welcome</h1>
+        <p id="leftText">Don’t have an account yet?</p>
+        <button type="button" class="btn btn-light" id="switchBtn">Register</button>
+      </div>
+    </section>
+
+    <section class="right">
+      <!-- Log in -->
+      <div id="loginPanel">
+        <header>
+          <h2>Log in</h2>
+          <p class="muted" id="loginSubtitle">Use your student ID to open your dashboard.</p>
+        </header>
+
+        <div class="mode-toggle">
+          <button type="button" class="mode-btn" id="studentModeBtn" aria-pressed="true"><i data-icon="cap"></i>Student</button>
+          <button type="button" class="mode-btn" id="adminModeBtn" aria-pressed="false"><i data-icon="shield"></i>Administrator</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <div id="studentFields">
+          <div class="field">
+            <label for="studentId">Student ID</label>
+            <div class="input-wrapper"><input id="studentId" type="text" inputmode="numeric" autocomplete="username" value="201109012" data-missing="Enter your student ID." required><i data-icon="user"></i></div>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrapper"><input id="password" type="password" autocomplete="current-password" value="demo1234" data-missing="Enter your password." required><i data-icon="lock"></i></div>
+          </div>
+            <div class="forgot"><button type="button" class="link-btn" id="forgotBtn">Forgot password?</button></div>
+          </div>
+          <div id="adminFields" hidden>
+          <div class="field">
+            <label for="adminEmail">Admin email</label>
+            <div class="input-wrapper"><input id="adminEmail" type="email" autocomplete="username" value="admin@university.edu" data-missing="Enter the admin email." required><i data-icon="mail"></i></div>
+          </div>
+          <div class="field">
+            <label for="adminPassword">Password</label>
+            <div class="input-wrapper"><input id="adminPassword" type="password" autocomplete="current-password" value="admin1234" data-missing="Enter your password." required><i data-icon="lock"></i></div>
+          </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="loginButton"><i data-icon="login"></i>Log in</button>
+        </form>
+        <p class="demo-note" style="margin-top:16px" id="demoNote">Demo login: ID <strong>201109012</strong>, password <strong>demo1234</strong></p>
+      </div>
+
+      <!-- Register -->
+      <div id="registerPanel" hidden>
+        <header>
+          <h2>Create an account</h2>
+          <p class="muted">This is a demo. Your account is saved only in this browser, so don’t reuse a real password.</p>
+        </header>
+        <form id="registerForm" novalidate>
+          <div class="field">
+            <label for="regName">Full name</label>
+            <input id="regName" type="text" autocomplete="name" data-missing="Enter your full name." required>
+          </div>
+          <div class="field">
+            <label for="regId">Student ID</label>
+            <input id="regId" type="text" inputmode="numeric" autocomplete="username" data-missing="Enter your student ID." required>
+          </div>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" autocomplete="email" data-missing="Enter your email." required>
+          </div>
+          <div class="field">
+            <label for="regPassword">Password (8 characters or more)</label>
+            <input id="regPassword" type="password" autocomplete="new-password" minlength="8" data-missing="Choose a password." required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block"><i data-icon="userplus"></i>Create account</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reset password -->
+  <dialog id="resetDialog" class="small-dialog" aria-labelledby="resetTitle">
+    <div class="dialog-head">
+      <h2 id="resetTitle">Set a new password</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
     </div>
+    <p class="muted" style="margin-bottom:16px">Enter the ID and email you registered with in this browser.</p>
+    <form id="resetForm" novalidate>
+          <div class="field">
+            <label for="resetId">Student ID</label>
+            <input id="resetId" type="text" inputmode="numeric" data-missing="Enter your student ID." required>
+          </div>
+          <div class="field">
+            <label for="resetEmail">Email</label>
+            <input id="resetEmail" type="email" autocomplete="email" data-missing="Enter your email." required>
+          </div>
+          <div class="field">
+            <label for="resetPassword">New password (8 characters or more)</label>
+            <input id="resetPassword" type="password" autocomplete="new-password" minlength="8" data-missing="Choose a new password." required>
+          </div>
+      <button type="submit" class="btn btn-primary btn-block">Save new password</button>
+    </form>
+  </dialog>
 
-  <!-- LOGO -->
-    <div class="nav-logo">
-        U
-    </div>
-
-  <!-- AUTH WRAPPER -->
-    <main class="auth">
-        <section class="left">
-            <div>
-                <h1>
-                    Hello, Welcome
-                </h1>
-
-                <p>
-                    Don’t have an account yet?
-                </p>
-
-                <button type="button" class="btn btn-light" id="registerBtn">
-                    <i class="fa-solid fa-user-plus"></i>
-                        Register
-                </button>
-            </div>
-        </section>
-
-        <section class="right">
-            <header class="right-header">
-                <h2>
-                    Login
-                </h2>
-                    
-                <p class="right-subtitle" id="rightSubtitle">
-                    Use your student credentials to access your dashboard.
-                </p>
-            </header>
-
-            <!-- Login Mode Toggle -->
-            <div class="login-mode-toggle">
-                <button type="button" class="mode-btn active" id="studentModeBtn">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                    Student
-                </button>
-                <button type="button" class="mode-btn" id="adminModeBtn">
-                    <i class="fa-solid fa-shield"></i>
-                    Administrator
-                </button>
-            </div>
-
-            <form id="loginForm" novalidate>
-                <!-- Student Fields -->
-                <div id="studentFields">
-                    <div class="input-group">
-                        <label for="studentId">
-                            Student ID
-                        </label>
-                        <div class="input-wrapper">
-                            <input type="text" id="studentId" placeholder="Enter your student ID" value="201109012" required />
-                            <i class="fa-solid fa-user"></i>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="password">
-                            Password
-                        </label>
-                        <div class="input-wrapper">
-                            <input type="password" id="password" placeholder="Enter your password" value="demo1234" required />
-                            <i class="fa-solid fa-lock"></i>
-                        </div>
-                    </div>
-
-                    <p class="demo-note">
-                        Demo credentials: 
-                        <strong>ID:</strong> 201109012 &nbsp;|&nbsp; 
-                        <strong>Password:</strong> demo1234
-                    </p>
-                </div>
-
-                <!-- Admin Fields -->
-                <div id="adminFields" style="display: none;">
-                    <div class="input-group">
-                        <label for="adminEmail">
-                            Admin Email
-                        </label>
-                        <div class="input-wrapper">
-                            <input type="email" id="adminEmail" placeholder="Enter admin email" value="admin@university.edu" required />
-                            <i class="fa-solid fa-envelope"></i>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="adminPassword">
-                            Password
-                        </label>
-                        <div class="input-wrapper">
-                            <input type="password" id="adminPassword" placeholder="Enter your password" value="admin1234" required />
-                            <i class="fa-solid fa-lock"></i>
-                        </div>
-                    </div>
-
-                    <p class="demo-note">
-                        Demo credentials: 
-                        <strong>Email:</strong> admin@university.edu &nbsp;|&nbsp; 
-                        <strong>Password:</strong> admin1234
-                    </p>
-                </div>
-
-                <p class="forgot">
-                    <a href="#">
-                        Forgot password?
-                    </a>
-                </p>
-
-                <button type="submit" class="btn btn-primary" id="loginButton">
-                    <i class="fa-solid fa-right-to-bracket"></i>
-                    <span id="loginBtnText">Login</span>
-                    <span class="btn-spinner" id="loginSpinner" style="display:none;"><span class="spinner"></span></span>
-                </button>
-            </form>
-        </section>
-    </main>
-
-    <script src="logger.js"></script>
-    <script src="toast.js"></script>
-    <script src="script.js"></script>
-  </body>
+  <script src="icons.js"></script>
+  <script src="logger.js"></script>
+  <script src="toast.js"></script>
+  <script src="eventManager.js"></script>
+  <script src="store.js"></script>
+  <script src="script.js"></script>
+</body>
 </html>

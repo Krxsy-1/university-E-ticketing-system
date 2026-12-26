@@ -1,328 +1,175 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard — UniTickets</title>
-    <link rel="stylesheet" href="dashboardStyles.css">
-    <link rel="stylesheet" href="administrator.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <script>
-        // Apply theme immediately before page renders (prevents flash of light mode)
-        (function() {
-            const savedTheme = localStorage.getItem('unitickets-theme');
-            if (savedTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | UniTickets</title>
+  <meta name="description" content="Create and manage campus events.">
+  <meta name="theme-color" content="#f3f4f9">
+  <meta property="og:title" content="UniTickets">
+  <meta property="og:description" content="Find campus events, buy a ticket and keep it on your phone.">
+  <meta property="og:image" content="https://unitickets.netlify.app/images/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="toast-container"></div>
+  <div class="app-shell">
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="logo" aria-hidden="true">U</div>
+        <div class="nav-title"><strong>UniTickets admin</strong></div>
+      </div>
 
-    <div class="app-shell">
-        <header class="navbar">
-            <div class="nav-left">
-                <div class="nav-logo">A</div>
-                <div class="nav-title">
-                    <span>UniTickets Admin</span>
-                    <span>Event Management System</span>
-                </div>
-            </div>
+      <div class="nav-right">
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark mode"><i data-icon="moon"></i></button>
+        <div class="profile"><span class="avatar" id="avatar" aria-hidden="true">AD</span><span><strong id="profileName">Administrator</strong><br><span class="small muted">Manages events</span></span></div>
+        <button type="button" class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out"><i data-icon="logout"></i></button>
+      </div>
+    </header>
 
-            <div class="nav-right">
-                <button class="icon-button" id="themeToggle">
-                    <i class="fa-regular fa-moon"></i>
-                </button>
-                <div class="profile-chip">
-                    <div class="profile-avatar">AD</div>
-                    <div class="profile-info">
-                        <span>Administrator</span>
-                        <span>System Admin</span>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <main style="padding: 30px;">
-            <!-- Admin Header -->
-            <div class="admin-header">
-                <div class="admin-title">
-                    <h1>Event Management</h1>
-                    <p>Create, edit, and manage campus events</p>
-                </div>
-                <div class="admin-actions">
-                    <button class="btn btn-primary" id="createEventBtn">
-                        <i class="fa-solid fa-plus"></i>
-                        Create Event
-                    </button>
-                    <button class="btn btn-ghost" id="refreshBtn">
-                        <i class="fa-solid fa-rotate-right"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Statistics -->
-            <div class="stat-grid">
-                <div class="stat-box">
-                    <h3>Total Events</h3>
-                    <div class="value" id="totalEvents">12</div>
-                    <div class="meta">Active this month</div>
-                </div>
-                <div class="stat-box">
-                    <h3>Tickets Sold</h3>
-                    <div class="value" id="totalTickets">1,245</div>
-                    <div class="meta">+180 this week</div>
-                </div>
-                <div class="stat-box">
-                    <h3>Revenue Generated</h3>
-                    <div class="value" id="totalRevenue">₦3.7M</div>
-                    <div class="meta">YTD total</div>
-                </div>
-                <div class="stat-box">
-                    <h3>Active Students</h3>
-                    <div class="value" id="activeStudents">847</div>
-                    <div class="meta">With registered tickets</div>
-                </div>
-            </div>
-
-            <!-- Tabs -->
-            <div class="tabs">
-                <button class="tab-btn active" data-tab="events">
-                    <i class="fa-solid fa-calendar-days"></i>
-                    Events
-                </button>
-                <button class="tab-btn" data-tab="students">
-                    <i class="fa-solid fa-users"></i>
-                    Student Purchases
-                </button>
-                <button class="tab-btn" data-tab="reports">
-                    <i class="fa-solid fa-chart-line"></i>
-                    Analytics & Reports
-                </button>
-                <button class="tab-btn" data-tab="settings">
-                    <i class="fa-solid fa-cog"></i>
-                    Settings
-                </button>
-            </div>
-
-            <!-- Events Tab -->
-            <div id="events-tab" class="tab-content active">
-                <div class="events-table">
-                    <div class="table-header">
-                        <div>Event Name</div>
-                        <div>Date & Time</div>
-                        <div>Tickets Sold</div>
-                        <div>Price</div>
-                        <div>Actions</div>
-                    </div>
-                    <div id="eventsTableBody">
-                        <!-- Events will be populated here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Students Tab -->
-            <div id="students-tab" class="tab-content">
-                <div style="margin-bottom: 16px;">
-                    <input type="text" id="studentSearch" class="search-input" placeholder="Search by student name, ID, or email..." style="width: 100%; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-soft); color: var(--text-main);">
-                </div>
-                <div class="students-list" id="studentsList">
-                    <!-- Students will be populated here -->
-                </div>
-            </div>
-
-            <!-- Reports Tab -->
-            <div id="reports-tab" class="tab-content">
-                <div style="background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-subtle);">
-                    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px;">Ticket Sales Trend</h3>
-                    <p style="color: var(--text-muted); margin-bottom: 20px;">Sales overview for the last 30 days</p>
-                    
-                    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 24px;">
-                        <!-- Chart bars (simple bars for demo) -->
-                        <div style="text-align: center;">
-                            <div style="height: 80px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Mon</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 120px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Tue</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 95px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Wed</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 110px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Thu</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 140px; background: var(--accent); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Fri</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 130px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Sat</p>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="height: 100px; background: var(--accent-soft); border-radius: 6px; margin-bottom: 6px;"></div>
-                            <p style="font-size: 11px; color: var(--text-muted);">Sun</p>
-                        </div>
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-                        <div style="padding: 12px; background: var(--bg-soft); border-radius: 8px;">
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Peak Sales Day</p>
-                            <p style="font-size: 18px; font-weight: 700; color: var(--accent);">Friday</p>
-                        </div>
-                        <div style="padding: 12px; background: var(--bg-soft); border-radius: 8px;">
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Avg Daily Sales</p>
-                            <p style="font-size: 18px; font-weight: 700; color: var(--accent);">178 tickets</p>
-                        </div>
-                        <div style="padding: 12px; background: var(--bg-soft); border-radius: 8px;">
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Conversion Rate</p>
-                            <p style="font-size: 18px; font-weight: 700; color: var(--accent);">34.2%</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Settings Tab -->
-            <div id="settings-tab" class="tab-content">
-                <div style="background: var(--bg-elevated); border-radius: var(--radius-lg); padding: 24px; border: 1px solid var(--border-subtle); max-width: 600px;">
-                    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 20px;">System Settings</h3>
-                    
-                    <div style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px; margin-bottom: 16px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 2px;">Email Notifications</p>
-                                <p style="font-size: 12px; color: var(--text-muted);">Send email on ticket purchases</p>
-                            </div>
-                            <label class="toggle-switch" style="margin: 0;">
-                                <input type="checkbox" checked />
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px; margin-bottom: 16px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 2px;">Event Approval Required</p>
-                                <p style="font-size: 12px; color: var(--text-muted);">Require approval before publishing</p>
-                            </div>
-                            <label class="toggle-switch" style="margin: 0;">
-                                <input type="checkbox" />
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div style="padding-bottom: 16px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <p style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 2px;">Dark Mode</p>
-                                <p style="font-size: 12px; color: var(--text-muted);">Enable dark mode for admin panel</p>
-                            </div>
-                            <label class="toggle-switch" style="margin: 0;" id="darkModeToggle">
-                                <input type="checkbox" id="settingsDarkToggle" />
-                                <span class="toggle-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-
-    <!-- Event Modal -->
-    <div class="modal" id="eventModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="modalTitle">Create New Event</h2>
-                <button class="modal-close" id="modalClose">&times;</button>
-            </div>
-
-            <form id="eventForm">
-                <div class="form-group">
-                    <label>Event Name</label>
-                    <input type="text" id="eventName" placeholder="e.g., Tech Innovation Night" required />
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Event Date</label>
-                        <input type="date" id="eventDate" required />
-                    </div>
-                    <div class="form-group">
-                        <label>Event Time</label>
-                        <input type="time" id="eventTime" required />
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>Location/Venue</label>
-                    <input type="text" id="eventLocation" placeholder="e.g., PFA Main Auditorium" required />
-                </div>
-
-                <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="eventDescription" placeholder="Describe the event..." required></textarea>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Ticket Price (₦)</label>
-                        <input type="number" id="eventPrice" placeholder="0" min="0" required />
-                    </div>
-                    <div class="form-group">
-                        <label>Max Tickets</label>
-                        <input type="number" id="eventMaxTickets" placeholder="500" min="1" required />
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>Event Category</label>
-                    <select id="eventCategory" required>
-                        <option value="">Select category</option>
-                        <option value="academic">Academic</option>
-                        <option value="social">Social</option>
-                        <option value="music">Live Music</option>
-                        <option value="sports">Sports</option>
-                        <option value="career">Career Fair</option>
-                        <option value="other">Other</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Event Flyer</label>
-                    <input type="file" id="eventImageInput" accept="image/*" />
-                    <div style="margin-top:8px;">
-                        <img id="eventImagePreview" src="/images/event-default.jpeg" alt="Preview" style="max-width:200px; max-height:120px; border-radius:8px; display:none;">
-                    </div>
-                </div>
-
-                <div class="modal-actions">
-                    <button type="submit" class="btn btn-primary" style="flex: 1;">
-                        <i class="fa-solid fa-save"></i>
-                        Save Event
-                    </button>
-                    <button type="button" class="btn btn-ghost" id="modalCancel" style="flex: 1;">
-                        Cancel
-                    </button>
-                </div>
-            </form>
+    <main>
+      <div class="admin-header">
+        <div>
+          <h1>Event management</h1>
+          <p class="muted">Create, edit and hide campus events.</p>
         </div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="createEventBtn"><i data-icon="plus"></i>Create event</button>
+          <button type="button" class="icon-btn" id="refreshBtn" aria-label="Refresh" title="Refresh"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+
+      <dl class="stat-grid">
+        <div class="stat"><dt>Events on sale</dt><dd id="totalEvents"></dd><dd id="totalEventsMeta"></dd></div>
+        <div class="stat"><dt>Tickets sold</dt><dd id="totalTickets"></dd><dd id="totalTicketsMeta"></dd></div>
+        <div class="stat"><dt>Revenue</dt><dd id="totalRevenue"></dd><dd>From paid events</dd></div>
+        <div class="stat"><dt>Students</dt><dd id="activeStudents"></dd><dd>Listed under purchases</dd></div>
+      </dl>
+
+      <div class="tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="nav-link" role="tab" id="tab-events" aria-controls="events-tab" aria-selected="true"><i data-icon="calendar"></i>Events</button>
+        <button type="button" class="nav-link" role="tab" id="tab-students" aria-controls="students-tab" aria-selected="false" tabindex="-1"><i data-icon="users"></i>Purchases</button>
+        <button type="button" class="nav-link" role="tab" id="tab-reports" aria-controls="reports-tab" aria-selected="false" tabindex="-1"><i data-icon="chart"></i>Reports</button>
+        <button type="button" class="nav-link" role="tab" id="tab-settings" aria-controls="settings-tab" aria-selected="false" tabindex="-1"><i data-icon="settings"></i>Settings</button>
+      </div>
+
+      <section id="events-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-events">
+        <div class="table">
+          <div class="table-header" aria-hidden="true"><span>Event</span><span>Date and time</span><span>Tickets sold</span><span>Price</span><span>Actions</span></div>
+          <div id="eventsTableBody"></div>
+        </div>
+      </section>
+
+      <section id="students-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-students" hidden>
+        <div class="search">
+              <i data-icon="search"></i>
+              <input type="search" id="studentSearch" placeholder="Search by name, ID or email" aria-label="Search by name, ID or email" autocomplete="off">
+              <button type="button" class="icon-btn" aria-label="Clear search" hidden><i data-icon="x"></i></button>
+            </div>
+        <div class="table" id="studentsList"></div>
+      </section>
+
+      <section id="reports-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-reports" hidden>
+        <div class="card">
+          <h2>Tickets sold by event</h2>
+          <p class="muted">Each bar shows how much of the event has sold.</p>
+          <div class="bars" id="salesBars"></div>
+          <dl class="hero-stats" style="margin-bottom:0" id="reportStats"></dl>
+        </div>
+      </section>
+
+      <section id="settings-tab" class="tab-content" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="card">
+          <h2 style="margin-bottom:16px">Settings</h2>
+          <div class="settings-list">
+            <label class="setting"><span><strong>Email tickets</strong><br><span class="small muted">Send an email after each purchase. Needs the server running.</span></span><span class="switch"><input type="checkbox" data-setting="emailTickets" aria-label="Email tickets"><span></span></span></label>
+            <label class="setting"><span><strong>Approve events first</strong><br><span class="small muted">New events stay hidden until you show them.</span></span><span class="switch"><input type="checkbox" data-setting="approval" aria-label="Approve events first"><span></span></span></label>
+            <label class="setting"><span><strong>Dark mode</strong><br><span class="small muted">Applies to every page.</span></span><span class="switch"><input type="checkbox" data-theme-toggle aria-label="Dark mode"><span></span></span></label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="eventModal" aria-labelledby="modalTitle">
+    <div class="dialog-head">
+      <h2 id="modalTitle">Create event</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
     </div>
+    <form id="eventForm" novalidate>
+          <div class="field">
+            <label for="eventName">Event name</label>
+            <input id="eventName" type="text" data-missing="Name the event." required>
+          </div>
+      <div class="field-row">
+          <div class="field">
+            <label for="eventDate">Date</label>
+            <input id="eventDate" type="date" data-missing="Pick a date." required>
+          </div>
+          <div class="field">
+            <label for="eventTime">Time</label>
+            <input id="eventTime" type="time" data-missing="Pick a time." required>
+          </div>
+      </div>
+          <div class="field">
+            <label for="eventLocation">Venue</label>
+            <input id="eventLocation" type="text" placeholder="e.g. PFA Main Auditorium" data-missing="Enter the venue." required>
+          </div>
+      <div class="field">
+        <label for="eventDescription">Description</label>
+        <textarea id="eventDescription" data-missing="Describe the event in a sentence or two." required></textarea>
+      </div>
+      <div class="field-row">
+          <div class="field">
+            <label for="eventPrice">Ticket price in naira</label>
+            <input id="eventPrice" type="number" inputmode="numeric" min="0" step="1" placeholder="0 for free" data-missing="Enter a price, or 0 for free." required>
+          </div>
+          <div class="field">
+            <label for="eventMaxTickets">Number of tickets</label>
+            <input id="eventMaxTickets" type="number" inputmode="numeric" min="1" step="1" data-missing="Enter how many tickets there are." required>
+          </div>
+      </div>
+      <div class="field">
+        <label for="eventCategory">Type</label>
+        <select id="eventCategory" data-missing="Pick a type." required>
+              <option value="">Choose a type</option>
+              <option value="academic">Academic</option>
+              <option value="social">Social</option>
+              <option value="music">Live music</option>
+              <option value="sports">Sports</option>
+              <option value="career">Career</option>
+              <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="eventImageInput">Flyer (optional)</label>
+        <input type="file" id="eventImageInput" accept="image/*">
+        <img id="eventImagePreview" class="preview" alt="Flyer preview" width="200" height="113" hidden>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save event</button>
+      </div>
+    </form>
+  </dialog>
 
-    <script src="eventManager.js"></script>
-    <script src="scriptAdministrator.js"></script>
+  <dialog id="deleteDialog" class="small-dialog" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Delete this event?</h2>
+    <p class="muted" id="deleteText" style="margin-top:8px"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" data-close>Keep event</button>
+      <button type="button" class="btn btn-danger" id="confirmDelete">Delete event</button>
+    </div>
+  </dialog>
 
-        <script src="logger.js"></script>
-        <script src="toast.js"></script>
+  <script src="icons.js"></script>
+  <script src="logger.js"></script>
+  <script src="toast.js"></script>
+  <script src="eventManager.js"></script>
+  <script src="store.js"></script>
+  <script src="scriptAdministrator.js"></script>
 </body>
 </html>

@@ -1,190 +1,144 @@
 /**
- * Event Manager - Shared data system between Admin and Student dashboards
- * Uses localStorage to persist events and sync across pages
+ * Event Manager: the events shared by the student and admin pages.
+ * Events live in localStorage, so they are saved per browser.
  */
-
 class EventManager {
-    constructor() {
-        this.storageKey = 'unitickets-events';
-        this.initializeDefaultEvents();
-    }
+  constructor() {
+    this.storageKey = 'unitickets-events-v2';
+    this.seedOrRefresh();
+  }
 
-    // Initialize with default events if none exist
-    initializeDefaultEvents() {
-        const existingEvents = this.getAllEvents();
-        if (existingEvents.length === 0) {
-            const defaultEvents = [
-                {
-                    id: 1,
-                    name: "Tech Innovation Night",
-                    date: "2026-03-13",
-                    time: "18:00",
-                    location: "PFA Main Auditorium",
-                    description: "Join us for an evening celebrating cutting-edge technology and innovation.",
-                    price: 3000,
-                    maxTickets: 300,
-                    soldTickets: 145,
-                    category: "academic",
-                    image: "/images/image1.jpeg",
-                    status: "active"
-                },
-                {
-                    id: 2,
-                    name: "Literary & Arts Night",
-                    date: "2026-03-14",
-                    time: "16:30",
-                    location: "Law Auditorium",
-                    description: "Experience poetry, storytelling, and visual art from talented campus artists.",
-                    price: 1500,
-                    maxTickets: 200,
-                    soldTickets: 78,
-                    category: "social",
-                    image: "/images/image2.jpeg",
-                    status: "active"
-                },
-                {
-                    id: 3,
-                    name: "Campus Live Concert",
-                    date: "2026-03-15",
-                    time: "19:30",
-                    location: "Sports Complex",
-                    description: "An electrifying live music performance featuring popular campus bands.",
-                    price: 5000,
-                    maxTickets: 500,
-                    soldTickets: 287,
-                    category: "music",
-                    image: "/images/image3.jpeg",
-                    status: "active"
-                },
-                {
-                    id: 4,
-                    name: "Career & Internship Fair",
-                    date: "2026-03-18",
-                    time: "10:00",
-                    location: "PFA Main Auditorium",
-                    description: "Connect with top companies and explore career opportunities.",
-                    price: 0,
-                    maxTickets: 1000,
-                    soldTickets: 432,
-                    category: "career",
-                    image: "/images/image4.jpeg",
-                    status: "active"
-                }
-            ];
-            this.saveEvents(defaultEvents);
-        }
-    }
+  static dateFromToday(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
 
-    // Get all events from localStorage
-    getAllEvents() {
-        try {
-            const events = localStorage.getItem(this.storageKey);
-            return events ? JSON.parse(events) : [];
-        } catch (error) {
-            if (window.logger && window.logger.error) window.logger.error("Error reading events:", error);
-            return [];
-        }
-    }
+  // Sample events. `demoOffset` is days from today, so the samples never go out of date.
+  static samples() {
+    return [
+      { id: 1, name: 'Tech Innovation Night', demoOffset: 6, time: '18:00', location: 'PFA Main Auditorium', description: 'Student builders show what they have been working on, with short talks and live demos.', price: 3000, maxTickets: 300, soldTickets: 145, category: 'academic', image: 'images/tech-innovation-night.png' },
+      { id: 2, name: 'Literary & Arts Night', demoOffset: 9, time: '16:30', location: 'Law Auditorium', description: 'Poetry, storytelling and visual art from writers and artists on campus.', price: 1500, maxTickets: 200, soldTickets: 78, category: 'social', image: 'images/literary-arts-night.png' },
+      { id: 3, name: 'Campus Live Concert', demoOffset: 14, time: '19:30', location: 'Sports Complex', description: 'Campus bands play live at the Sports Complex.', price: 5000, maxTickets: 500, soldTickets: 287, category: 'music', image: 'images/campus-live-concert.png' },
+      { id: 4, name: 'Career & Internship Fair', demoOffset: 20, time: '10:00', location: 'PFA Main Auditorium', description: 'Meet employers, ask about internships and bring copies of your CV.', price: 0, maxTickets: 1000, soldTickets: 432, category: 'career', image: 'images/career-internship-fair.png' }
+    ].map((e) => ({ ...e, date: EventManager.dateFromToday(e.demoOffset), status: 'active' }));
+  }
 
-    // Get active events only (for student dashboard)
-    getActiveEvents() {
-        return this.getAllEvents().filter(event => event.status === 'active');
+  seedOrRefresh() {
+    const stored = this.read(this.storageKey);
+    if (!stored) {
+      // First visit to this version. Keep events an admin created in the old one.
+      const old = (this.read('unitickets-events') || []).filter((e) => e.createdAt);
+      this.saveEvents([...EventManager.samples(), ...old.map((e) => ({ ...e, id: e.id + 100, image: (e.image || '').startsWith('data:') ? e.image : 'images/event-default.png' }))]);
+      return;
     }
+    // Move sample events forward once their date has passed.
+    const today = EventManager.dateFromToday(0);
+    let changed = false;
+    stored.forEach((e) => {
+      if (e.demoOffset && e.date < today) {
+        e.date = EventManager.dateFromToday(e.demoOffset);
+        changed = true;
+      }
+    });
+    if (changed) this.saveEvents(stored);
+  }
 
-    // Get event by ID
-    getEventById(id) {
-        return this.getAllEvents().find(event => event.id === id);
+  read(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(value) ? value : null;
+    } catch {
+      return null;
     }
+  }
 
-    // Save events to localStorage
-    saveEvents(events) {
-        try {
-            localStorage.setItem(this.storageKey, JSON.stringify(events));
-            // Trigger custom event to notify all pages of changes
-            window.dispatchEvent(new CustomEvent('eventsUpdated', { detail: { events } }));
-        } catch (error) {
-            if (window.logger && window.logger.error) window.logger.error("Error saving events:", error);
-        }
+  getAllEvents() {
+    return this.read(this.storageKey) || [];
+  }
+
+  isPast(event) {
+    return event.date < EventManager.dateFromToday(0);
+  }
+
+  ticketsLeft(event) {
+    return Math.max(0, event.maxTickets - event.soldTickets);
+  }
+
+  // What students see: on sale and not over, soonest first
+  getActiveEvents() {
+    return this.getAllEvents()
+      .filter((e) => e.status === 'active' && !this.isPast(e))
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  }
+
+  getEventById(id) {
+    return this.getAllEvents().find((e) => e.id === Number(id));
+  }
+
+  // Throws when the browser is out of storage, so callers never report a save that failed.
+  saveEvents(events) {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(events));
+    } catch (error) {
+      if (window.logger) window.logger.error('Could not save events:', error);
+      throw new Error('This browser is out of storage. Try a smaller flyer image.');
     }
+    window.dispatchEvent(new CustomEvent('eventsUpdated'));
+  }
 
-    // Create new event
-    createEvent(eventData) {
-        const events = this.getAllEvents();
-        const newEvent = {
-            id: Math.max(...events.map(e => e.id), 0) + 1,
-            ...eventData,
-            soldTickets: 0,
-            status: 'active',
-            createdAt: new Date().toISOString()
-        };
-        events.push(newEvent);
-        this.saveEvents(events);
-        return newEvent;
-    }
+  createEvent(data) {
+    const events = this.getAllEvents();
+    const event = {
+      status: 'active',
+      ...data,
+      id: Math.max(0, ...events.map((e) => e.id)) + 1,
+      soldTickets: 0,
+      createdAt: new Date().toISOString()
+    };
+    this.saveEvents([...events, event]);
+    return event;
+  }
 
-    // Update existing event
-    updateEvent(id, eventData) {
-        const events = this.getAllEvents();
-        const index = events.findIndex(e => e.id === id);
-        if (index !== -1) {
-            events[index] = { ...events[index], ...eventData, updatedAt: new Date().toISOString() };
-            this.saveEvents(events);
-            return events[index];
-        }
-        return null;
-    }
+  updateEvent(id, data) {
+    const events = this.getAllEvents();
+    const index = events.findIndex((e) => e.id === Number(id));
+    if (index === -1) return null;
+    events[index] = { ...events[index], ...data, updatedAt: new Date().toISOString() };
+    // A date chosen by an admin is final, so stop moving it
+    if (data.date) delete events[index].demoOffset;
+    this.saveEvents(events);
+    return events[index];
+  }
 
-    // Delete event
-    deleteEvent(id) {
-        const events = this.getAllEvents();
-        const filtered = events.filter(e => e.id !== id);
-        this.saveEvents(filtered);
-        return true;
-    }
+  deleteEvent(id) {
+    this.saveEvents(this.getAllEvents().filter((e) => e.id !== Number(id)));
+  }
 
-    // Toggle event status (active/inactive)
-    toggleEventStatus(id) {
-        const event = this.getEventById(id);
-        if (event) {
-            const newStatus = event.status === 'active' ? 'inactive' : 'active';
-            return this.updateEvent(id, { status: newStatus });
-        }
-        return null;
-    }
+  toggleEventStatus(id) {
+    const event = this.getEventById(id);
+    return event && this.updateEvent(id, { status: event.status === 'active' ? 'inactive' : 'active' });
+  }
 
-    // Update ticket count
-    updateTicketCount(id, newCount) {
-        return this.updateEvent(id, { soldTickets: newCount });
-    }
+  getStatistics() {
+    const events = this.getAllEvents();
+    const sum = (fn) => events.reduce((total, e) => total + fn(e), 0);
+    return {
+      totalEvents: events.length,
+      onSale: this.getActiveEvents().length,
+      ticketsSold: sum((e) => e.soldTickets),
+      capacity: sum((e) => e.maxTickets),
+      revenue: sum((e) => e.soldTickets * e.price)
+    };
+  }
 
-    // Get stats
-    getStatistics() {
-        const events = this.getAllEvents();
-        const activeEvents = events.filter(e => e.status === 'active');
-        const totalTickets = events.reduce((sum, e) => sum + e.soldTickets, 0);
-        const totalRevenue = events.reduce((sum, e) => sum + (e.soldTickets * e.price), 0);
-
-        return {
-            totalEvents: events.length,
-            activeEvents: activeEvents.length,
-            totalTickets,
-            totalRevenue,
-            revenue: `₦${(totalRevenue / 1000000).toFixed(1)}M`
-        };
-    }
-
-    // Search events
-    searchEvents(query) {
-        const events = this.getActiveEvents();
-        const lowerQuery = query.toLowerCase();
-        return events.filter(event =>
-            event.name.toLowerCase().includes(lowerQuery) ||
-            event.location.toLowerCase().includes(lowerQuery) ||
-            event.description.toLowerCase().includes(lowerQuery) ||
-            event.category.toLowerCase().includes(lowerQuery)
-        );
-    }
+  searchEvents(query, category = '') {
+    const q = query.trim().toLowerCase();
+    return this.getActiveEvents().filter((e) =>
+      (!category || e.category === category) &&
+      [e.name, e.location, e.description, e.category].some((text) => (text || '').toLowerCase().includes(q))
+    );
+  }
 }
 
-// Create global instance
 const eventManager = new EventManager();

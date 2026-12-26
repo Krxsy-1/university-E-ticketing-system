@@ -1,34 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Your Ticket — UniTickets</title>
-    <link rel="stylesheet" href="appStyles.css">
-    <link rel="stylesheet" href="buyTicketStyles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <script>
-      (function() {
-        const savedTheme = localStorage.getItem('unitickets-theme');
-        if (savedTheme === 'dark') {
-          document.documentElement.classList.add('dark');
-        }
-      })();
-    </script>
-    <style>
-      .ticket-container { max-width: 700px; margin: 40px auto; background: var(--bg-elevated); border-radius: 18px; box-shadow: 0 8px 32px rgba(15,23,42,0.08); padding: 32px 18px; }
-      .download-btn { margin-top: 24px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your ticket | UniTickets</title>
+  <meta name="description" content="Your event ticket.">
+  <meta name="theme-color" content="#f3f4f9">
+  <meta property="og:title" content="UniTickets">
+  <meta property="og:description" content="Find campus events, buy a ticket and keep it on your phone.">
+  <meta property="og:image" content="https://unitickets.netlify.app/images/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
 </head>
-<body>
-    <div class="ticket-container" id="ticketDisplay"></div>
-    <div style="text-align:center;">
-      <button id="downloadTicketBtn" class="btn btn-success download-btn">
-        <i class="fa-solid fa-download"></i> Download Ticket
-      </button>
-    </div>
+<body class="ticket-page">
+  <div class="narrow" style="max-width:720px">
+    <header class="page-header">
+      <a class="icon-btn" href="dashboard.html#tickets" aria-label="Back to my tickets"><i data-icon="back"></i></a>
+      <h1>Your ticket</h1>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch to dark mode"><i data-icon="moon"></i></button>
+    </header>
+    <main>
+      <p id="ticketStatus" role="status"></p>
+      <div id="ticketDisplay"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="downloadTicketBtn"><i data-icon="download"></i>Download ticket</button>
+        <a class="btn btn-ghost" href="dashboard.html#events">See more events</a>
+      </div>
+    </main>
+  </div>
+
+  <script src="icons.js"></script>
   <script src="logger.js"></script>
   <script src="toast.js"></script>
+  <script src="eventManager.js"></script>
+  <script src="store.js"></script>
   <script src="scriptTicket.js"></script>
 </body>
 </html>

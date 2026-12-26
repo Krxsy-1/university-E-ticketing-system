@@ -1,326 +1,307 @@
-/**
- * Administrator Dashboard Script
- * Manages events, students, and system settings
- * Integrates with EventManager for data persistence
- */
+// Admin page
+const $ = (id) => document.getElementById(id);
+const { esc, naira, amount, day, time } = store;
+const DEFAULT_FLYER = 'images/event-default.png';
 
-// Initialize EventManager
-// Use the shared EventManager instance created in eventManager.js
-// (no re-instantiation here to avoid duplicate declarations)
-
-// ===== THEME MANAGEMENT =====
-const themeToggle = document.getElementById("themeToggle");
-const settingsDarkToggle = document.getElementById("settingsDarkToggle");
-const body = document.body;
-
-function applyTheme(theme) {
-    if (theme === "dark") {
-        body.classList.add("dark");
-        if (themeToggle?.querySelector("i")) {
-            themeToggle.querySelector("i").classList.remove("fa-moon");
-            themeToggle.querySelector("i").classList.add("fa-sun");
-        }
-        if (settingsDarkToggle) settingsDarkToggle.checked = true;
-    } else {
-        body.classList.remove("dark");
-        if (themeToggle?.querySelector("i")) {
-            themeToggle.querySelector("i").classList.remove("fa-sun");
-            themeToggle.querySelector("i").classList.add("fa-moon");
-        }
-        if (settingsDarkToggle) settingsDarkToggle.checked = false;
-    }
-}
-
-const savedTheme = localStorage.getItem("unitickets-theme");
-applyTheme(savedTheme || "light");
-
-function toggleTheme() {
-    body.classList.toggle("dark");
-    const newTheme = body.classList.contains("dark") ? "dark" : "light";
-    localStorage.setItem("unitickets-theme", newTheme);
-    applyTheme(newTheme);
-}
-
-if (themeToggle) themeToggle.addEventListener("click", toggleTheme);
-if (settingsDarkToggle) settingsDarkToggle.addEventListener("change", toggleTheme);
-
-// Hide loader when page fully loads
-window.addEventListener('load', () => {
-    const loader = document.getElementById('loaderOverlay');
-    if (loader) {
-        loader.classList.add('hidden');
-    }
-});
-
-// ===== STATISTICS MANAGEMENT =====
-function updateStatistics() {
-    const stats = eventManager.getStatistics();
-    const events = eventManager.getAllEvents();
-    const activeStudents = events.reduce((sum, e) => sum + Math.ceil(e.soldTickets * 0.7), 0);
-
-    document.getElementById("totalEvents").textContent = stats.activeEvents;
-    document.getElementById("totalTickets").textContent = stats.totalTickets.toLocaleString();
-    document.getElementById("totalRevenue").textContent = stats.revenue;
-    document.getElementById("activeStudents").textContent = Math.min(activeStudents, 847);
-}
-
-updateStatistics();
-
-// ===== EVENTS MANAGEMENT =====
-let currentEditingEventId = null;
-let eventImageData = null; // base64 data URL or existing image path
-
-function renderEvents() {
-    const tbody = document.getElementById("eventsTableBody");
-    const events = eventManager.getAllEvents();
-
-    if (events.length === 0) {
-        tbody.innerHTML = '<div class="table-row"><div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 20px;">No events yet. Create one to get started!</div></div>';
-        return;
-    }
-
-    tbody.innerHTML = events.map(event => `
-        <div class="table-row">
-            <div class="event-name">
-                ${event.name}
-                <div class="event-date">${event.date} at ${event.time}</div>
-            </div>
-            <div class="event-date">${event.date}</div>
-            <div class="ticket-sold">
-                <i class="fa-solid fa-ticket"></i> 
-                ${event.soldTickets}/${event.maxTickets}
-            </div>
-            <div class="price-tag">
-                ${event.price === 0 ? 'Free' : '₦' + event.price.toLocaleString()}
-            </div>
-            <div class="action-buttons">
-                <button class="icon-btn" onclick="editEvent(${event.id})" title="Edit">
-                    <i class="fa-solid fa-edit"></i>
-                </button>
-                <button class="icon-btn" onclick="toggleEventStatus(${event.id})" title="${event.status === 'active' ? 'Deactivate' : 'Activate'}">
-                    <i class="fa-solid fa-${event.status === 'active' ? 'eye-slash' : 'eye'}"></i>
-                </button>
-                <button class="icon-btn" onclick="deleteEvent(${event.id})" title="Delete" style="color: #ef4444;">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-            </div>
-        </div>
-    `).join("");
-}
-
-// ===== MODAL MANAGEMENT =====
-const modal = document.getElementById("eventModal");
-const createBtn = document.getElementById("createEventBtn");
-const modalClose = document.getElementById("modalClose");
-const modalCancel = document.getElementById("modalCancel");
-const eventForm = document.getElementById("eventForm");
-
-function openCreateModal() {
-    currentEditingEventId = null;
-    document.getElementById("modalTitle").innerText = "Create New Event";
-    eventForm.reset();
-    // reset image preview
-    eventImageData = null;
-    const preview = document.getElementById('eventImagePreview');
-    const input = document.getElementById('eventImageInput');
-    if (preview) { preview.src = ''; preview.style.display = 'none'; }
-    if (input) input.value = '';
-    modal.classList.add("active");
-}
-
-function openEditModal(id) {
-    const event = eventManager.getEventById(id);
-    if (!event) return;
-
-    currentEditingEventId = id;
-    document.getElementById("modalTitle").innerText = "Edit Event";
-    document.getElementById("eventName").value = event.name;
-    document.getElementById("eventDate").value = event.date;
-    document.getElementById("eventTime").value = event.time;
-    document.getElementById("eventLocation").value = event.location;
-    document.getElementById("eventDescription").value = event.description;
-    document.getElementById("eventPrice").value = event.price;
-    document.getElementById("eventMaxTickets").value = event.maxTickets;
-    document.getElementById("eventCategory").value = event.category;
-    // populate image preview
-    eventImageData = event.image || null;
-    const preview = document.getElementById('eventImagePreview');
-    if (preview && eventImageData) { preview.src = eventImageData; preview.style.display = 'block'; }
-    modal.classList.add("active");
-}
-
-function closeModal() {
-    modal.classList.remove("active");
-    currentEditingEventId = null;
-}
-
-createBtn.addEventListener("click", openCreateModal);
-modalClose.addEventListener("click", closeModal);
-modalCancel.addEventListener("click", closeModal);
-
-modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-});
-
-// Image input handler
-const imageInput = document.getElementById('eventImageInput');
-const imagePreview = document.getElementById('eventImagePreview');
-if (imageInput) {
-    imageInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) {
-            eventImageData = null;
-            if (imagePreview) { imagePreview.src = ''; imagePreview.style.display = 'none'; }
-            return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => {
-            eventImageData = reader.result;
-            if (imagePreview) { imagePreview.src = eventImageData; imagePreview.style.display = 'block'; }
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
-// ===== EVENT FORM SUBMISSION =====
-eventForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-
-    const eventData = {
-        name: document.getElementById("eventName").value.trim(),
-        date: document.getElementById("eventDate").value,
-        time: document.getElementById("eventTime").value,
-        location: document.getElementById("eventLocation").value.trim(),
-        description: document.getElementById("eventDescription").value.trim(),
-        price: parseInt(document.getElementById("eventPrice").value) || 0,
-        maxTickets: parseInt(document.getElementById("eventMaxTickets").value),
-        category: document.getElementById("eventCategory").value,
-        image: eventImageData || "/images/event-default.jpeg"
-    };
-
-    // Validation
-    if (!eventData.name || !eventData.date || !eventData.time || !eventData.location || !eventData.maxTickets) {
-        alert("Please fill in all required fields.");
-        return;
-    }
-
-    if (eventData.maxTickets < 1) {
-        alert("Max tickets must be at least 1.");
-        return;
-    }
-
-    try {
-        if (currentEditingEventId) {
-            eventManager.updateEvent(currentEditingEventId, eventData);
-            alert("Event updated successfully!");
-        } else {
-            eventManager.createEvent(eventData);
-            alert("Event created successfully!");
-        }
-        
-        renderEvents();
-        updateStatistics();
-        closeModal();
-    } catch (error) {
-        alert("Error saving event: " + error.message);
-    }
-});
-
-function editEvent(id) {
-    openEditModal(id);
-}
-
-function toggleEventStatus(id) {
-    const event = eventManager.getEventById(id);
-    if (event) {
-        const newStatus = event.status === 'active' ? 'inactive' : 'active';
-        eventManager.updateEvent(id, { status: newStatus });
-        renderEvents();
-        alert(`Event ${newStatus === 'active' ? 'activated' : 'deactivated'}!`);
-    }
-}
-
-function deleteEvent(id) {
-    if (confirm("Are you sure you want to delete this event? This action cannot be undone.")) {
-        eventManager.deleteEvent(id);
-        renderEvents();
-        updateStatistics();
-        alert("Event deleted successfully!");
-    }
-}
-
-// ===== TAB SWITCHING =====
-document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-        const tabName = btn.getAttribute("data-tab");
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(tabName + "-tab").classList.add("active");
-    });
-});
-
-// ===== STUDENT DATA =====
-const studentData = [
-    { id: 1, name: "Kristen Osheku", matric: "201109012", email: "kristen@university.edu", tickets: 3, spent: 9500, eventsBought: ["Tech Innovation Night", "Literary & Arts Night", "Campus Live Concert"] },
-    { id: 2, name: "Chioma Ibrahim", matric: "201110045", email: "chioma@university.edu", tickets: 2, spent: 8000, eventsBought: ["Campus Live Concert", "Literary & Arts Night"] },
-    { id: 3, name: "Morayo Bakare", matric: "201108932", email: "morayo@university.edu", tickets: 1, spent: 5000, eventsBought: ["Campus Live Concert"] },
-    { id: 4, name: "Zainab Ahmed", matric: "201109567", email: "zainab@university.edu", tickets: 4, spent: 13500, eventsBought: ["Tech Innovation Night", "Literary & Arts Night", "Campus Live Concert", "Career & Internship Fair"] },
-    { id: 5, name: "Emeka Okoro", matric: "201111234", email: "emeka@university.edu", tickets: 2, spent: 6500, eventsBought: ["Tech Innovation Night", "Career & Internship Fair"] }
+// Sample buyers. Real purchases made in this browser are added to them.
+const SAMPLE_STUDENTS = [
+  { name: 'Chioma Ibrahim', matric: '201110045', email: 'chioma@university.edu', events: [3, 2] },
+  { name: 'Morayo Bakare', matric: '201108932', email: 'morayo@university.edu', events: [3] },
+  { name: 'Zainab Ahmed', matric: '201109567', email: 'zainab@university.edu', events: [1, 2, 3, 4] },
+  { name: 'Emeka Okoro', matric: '201111234', email: 'emeka@university.edu', events: [1, 4] }
 ];
 
-function renderStudents(data = studentData) {
-    const list = document.getElementById("studentsList");
-    
-    if (data.length === 0) {
-        list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No students found.</div>';
-        return;
+if (!store.isAdmin()) window.location.replace('index.html');
+else start();
+
+function start() {
+  $('logoutBtn').addEventListener('click', store.logout);
+  setupTabs();
+  setupEventForm();
+  setupRowActions();
+  setupSettings();
+
+  const search = $('studentSearch');
+  const clear = search.parentElement.querySelector('button');
+  search.addEventListener('input', () => { clear.hidden = !search.value; renderStudents(); });
+  clear.addEventListener('click', () => { search.value = ''; clear.hidden = true; renderStudents(); search.focus(); });
+
+  $('refreshBtn').addEventListener('click', () => { render(); showInfo('Up to date'); });
+
+  render();
+  ['eventsUpdated', 'storeUpdated', 'storage'].forEach((name) => window.addEventListener(name, render));
+}
+
+function render() {
+  renderStatistics();
+  renderEvents();
+  renderStudents();
+  renderReports();
+}
+
+// ---------- Numbers at the top ----------
+function renderStatistics() {
+  const stats = eventManager.getStatistics();
+  $('totalEvents').textContent = stats.onSale;
+  $('totalEventsMeta').textContent = `Out of ${stats.totalEvents} in total`;
+  $('totalTickets').textContent = stats.ticketsSold.toLocaleString();
+  $('totalTicketsMeta').textContent = `Out of ${stats.capacity.toLocaleString()} available`;
+  $('totalRevenue').textContent = stats.revenue >= 1e6 ? `₦${(stats.revenue / 1e6).toFixed(2)}m` : amount(stats.revenue);
+  $('activeStudents').textContent = students().length;
+}
+
+// ---------- Events ----------
+function status(event) {
+  if (eventManager.isPast(event)) return 'Past';
+  if (event.status !== 'active') return 'Hidden from students';
+  return eventManager.ticketsLeft(event) ? 'On sale' : 'Sold out';
+}
+
+function renderEvents() {
+  const events = eventManager.getAllEvents().sort((a, b) => a.date.localeCompare(b.date));
+  $('eventsTableBody').innerHTML = events.map((event) => {
+    const active = event.status === 'active';
+    const name = esc(event.name);
+    return `
+      <div class="table-row">
+        <div><strong>${name}</strong><br><span class="small muted">${status(event)}</span></div>
+        <div>${day(event.date)}, ${time(event.time)}<br><span class="small muted">${esc(event.location)}</span></div>
+        <div class="num">${event.soldTickets.toLocaleString()} <span class="muted">of ${event.maxTickets.toLocaleString()}</span></div>
+        <div class="num">${naira(event.price)}</div>
+        <div class="row-actions">
+          <button type="button" class="icon-btn" data-action="edit" data-id="${event.id}" title="Edit" aria-label="Edit ${name}">${icon('pencil')}</button>
+          <button type="button" class="icon-btn" data-action="toggle" data-id="${event.id}" title="${active ? 'Hide' : 'Show'}" aria-label="${active ? 'Hide' : 'Show'} ${name}">${icon(active ? 'eyeoff' : 'eye')}</button>
+          <button type="button" class="icon-btn danger" data-action="delete" data-id="${event.id}" title="Delete" aria-label="Delete ${name}">${icon('trash')}</button>
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty"><h3>No events yet</h3><p>Create one and students can start buying tickets.</p></div>';
+}
+
+function setupRowActions() {
+  let deleting = null;
+
+  $('eventsTableBody').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-action]');
+    if (!button) return;
+    const event = eventManager.getEventById(button.dataset.id);
+    if (!event) return;
+
+    if (button.dataset.action === 'edit') openEventForm(event);
+    if (button.dataset.action === 'toggle') {
+      const updated = eventManager.toggleEventStatus(event.id);
+      if (updated.status === 'active') {
+        announce(updated);
+        showSuccess('Event is on sale', `${event.name} is now visible to students.`);
+      } else {
+        showSuccess('Event hidden', `Students can no longer see ${event.name}.`);
+      }
+    }
+    if (button.dataset.action === 'delete') {
+      deleting = event;
+      $('deleteText').textContent = `${event.name} will be removed for good. Students keep tickets they already have.`;
+      $('deleteDialog').showModal();
+    }
+  });
+
+  $('confirmDelete').addEventListener('click', () => {
+    eventManager.deleteEvent(deleting.id);
+    $('deleteDialog').close();
+    showSuccess('Event deleted', deleting.name);
+  });
+}
+
+// Tell students once, the first time an event an admin made goes on sale
+function announce(event) {
+  if (!event.createdAt || event.announced || eventManager.isPast(event)) return;
+  store.notify('everyone', `New event: ${event.name}`, `${day(event.date)} at ${time(event.time)}, ${event.location}. ${event.price ? `Tickets are ${amount(event.price)}.` : 'Entry is free.'}`);
+  eventManager.updateEvent(event.id, { announced: true });
+}
+
+// ---------- Create and edit ----------
+let editing = null;
+let flyer = null;
+
+function showFlyer(src) {
+  flyer = src;
+  $('eventImagePreview').hidden = !src;
+  if (src) $('eventImagePreview').src = src;
+}
+
+function openEventForm(event = null) {
+  editing = event;
+  const form = $('eventForm');
+  form.reset();
+  form.querySelectorAll('[aria-invalid="true"]').forEach((el) => setFieldError(el, ''));
+  $('modalTitle').textContent = event ? 'Edit event' : 'Create event';
+  // New events can't be in the past. Old ones can still be edited.
+  $('eventDate').min = event ? '' : EventManager.dateFromToday(0);
+  if (event) {
+    $('eventName').value = event.name;
+    $('eventDate').value = event.date;
+    $('eventTime').value = event.time;
+    $('eventLocation').value = event.location;
+    $('eventDescription').value = event.description;
+    $('eventPrice').value = event.price;
+    $('eventMaxTickets').value = event.maxTickets;
+    $('eventCategory').value = event.category;
+  }
+  showFlyer(event ? event.image : null);
+  $('eventModal').showModal();
+}
+
+// Shrinks the flyer first. Full-size photos would fill the browser's storage.
+async function shrinkImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+function setupEventForm() {
+  $('createEventBtn').addEventListener('click', () => openEventForm());
+
+  $('eventImageInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      showFlyer(await shrinkImage(file));
+      setFieldError(e.target, '');
+    } catch {
+      e.target.value = '';
+      setFieldError(e.target, 'That file isn’t an image this browser can open. Try a JPG or PNG.');
+    }
+  });
+
+  $('eventForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!validateForm(e.target)) return;
+
+    const sold = editing ? eventManager.getEventById(editing.id).soldTickets : 0;
+    const maxTickets = Math.floor(Number($('eventMaxTickets').value));
+    if (maxTickets < sold) {
+      setFieldError($('eventMaxTickets'), `${sold} are already sold, so enter ${sold} or more.`);
+      $('eventMaxTickets').focus();
+      return;
+    }
+    const date = $('eventDate').value;
+    if (!editing && date < EventManager.dateFromToday(0)) {
+      setFieldError($('eventDate'), 'Pick today or a later date.');
+      $('eventDate').focus();
+      return;
     }
 
-    list.innerHTML = data.map(student => `
-        <div class="student-item">
-            <div class="student-info">
-                <div class="student-avatar">${student.name.split(' ').map(n => n[0]).join('')}</div>
-                <div class="student-details">
-                    <h4>${student.name}</h4>
-                    <p>${student.matric} • ${student.email}</p>
-                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Events: ${student.eventsBought.join(', ')}</p>
-                </div>
-            </div>
-            <div style="text-align: right;">
-                <p style="font-weight: 600; color: var(--accent);">${student.tickets} tickets</p>
-                <p style="font-size: 12px; color: var(--text-muted);">₦${student.spent.toLocaleString()} spent</p>
-            </div>
+    const data = {
+      name: $('eventName').value.trim(),
+      time: $('eventTime').value,
+      location: $('eventLocation').value.trim(),
+      description: $('eventDescription').value.trim(),
+      price: Math.floor(Number($('eventPrice').value)),
+      maxTickets,
+      category: $('eventCategory').value,
+      image: flyer || DEFAULT_FLYER
+    };
+    if (!editing || date !== editing.date) data.date = date;
+
+    try {
+      if (editing) {
+        eventManager.updateEvent(editing.id, data);
+        $('eventModal').close();
+        showSuccess('Changes saved', data.name);
+      } else {
+        const hidden = store.settings().approval;
+        const event = eventManager.createEvent({ ...data, status: hidden ? 'inactive' : 'active' });
+        if (!hidden) announce(event);
+        $('eventModal').close();
+        showSuccess('Event created', hidden ? 'It stays hidden until you show it.' : 'Students can buy tickets now.');
+      }
+    } catch (error) {
+      showError('Event not saved', error.message);
+    }
+  });
+}
+
+// ---------- Purchases ----------
+function students() {
+  const list = new Map();
+  SAMPLE_STUDENTS.forEach((s) => {
+    const events = s.events.map((id) => EventManager.samples().find((e) => e.id === id));
+    list.set(s.matric, { ...s, events: events.map((e) => e.name), tickets: events.length, spent: events.reduce((sum, e) => sum + e.price, 0) });
+  });
+  store.purchases().map(store.withEvent).forEach((p) => {
+    const s = list.get(p.matric) || { name: p.buyer, matric: p.matric, email: p.email, events: [], tickets: 0, spent: 0 };
+    list.set(p.matric, { ...s, events: [...new Set([...s.events, p.title])], tickets: s.tickets + p.quantity, spent: s.spent + p.total });
+  });
+  return [...list.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function renderStudents() {
+  const query = $('studentSearch').value.trim().toLowerCase();
+  const found = students().filter((s) => [s.name, s.matric, s.email].some((v) => v.toLowerCase().includes(query)));
+  $('studentsList').innerHTML = found.map((s) => `
+    <div class="student-item">
+      <div class="person">
+        <span class="avatar" aria-hidden="true">${esc(s.name.split(/\s+/).map((n) => n[0]).join('').slice(0, 2).toUpperCase())}</span>
+        <div>
+          <strong>${esc(s.name)}</strong> <span class="muted num">${esc(s.matric)}</span><br>
+          <span class="muted">${esc(s.email)}</span><br>
+          <span class="small muted">${esc(s.events.join(', '))}</span>
         </div>
-    `).join("");
+      </div>
+      <p class="num"><strong>${s.tickets} ${s.tickets === 1 ? 'ticket' : 'tickets'}</strong><br><span class="muted">${amount(s.spent)} spent</span></p>
+    </div>`).join('') || '<div class="empty"><h3>No students found</h3><p>Check the spelling, or search by ID.</p></div>';
 }
 
-renderStudents();
-renderEvents();
+// ---------- Reports ----------
+function renderReports() {
+  const events = eventManager.getAllEvents().sort((a, b) => b.soldTickets - a.soldTickets);
+  const stats = eventManager.getStatistics();
+  $('salesBars').innerHTML = events.map((e) => `
+    <div class="bar-row">
+      <span>${esc(e.name)}</span>
+      <span class="bar" aria-hidden="true"><i style="width:${Math.min(100, (e.soldTickets / e.maxTickets) * 100)}%"></i></span>
+      <span>${e.soldTickets.toLocaleString()} <span class="muted">of ${e.maxTickets.toLocaleString()}</span></span>
+    </div>`).join('') || '<p class="muted">Create an event to see its sales here.</p>';
 
-// ===== STUDENT SEARCH =====
-const studentSearch = document.getElementById("studentSearch");
-if (studentSearch) {
-    studentSearch.addEventListener("input", (e) => {
-        const query = e.target.value.toLowerCase();
-        const filtered = studentData.filter(s =>
-            s.name.toLowerCase().includes(query) ||
-            s.matric.toLowerCase().includes(query) ||
-            s.email.toLowerCase().includes(query)
-        );
-        renderStudents(filtered);
+  const best = events[0];
+  const cells = [
+    ['Best seller', best && best.soldTickets ? best.name : 'None yet'],
+    ['Average per event', events.length ? `${Math.round(stats.ticketsSold / events.length).toLocaleString()} tickets` : '0 tickets'],
+    ['Seats filled', stats.capacity ? `${Math.round((stats.ticketsSold / stats.capacity) * 100)}%` : '0%']
+  ];
+  $('reportStats').innerHTML = cells.map(([label, value]) => `<div class="stat"><dt>${label}</dt><dd style="font-size:var(--t-lg)">${esc(value)}</dd></div>`).join('');
+}
+
+// ---------- Settings ----------
+function setupSettings() {
+  document.querySelectorAll('[data-setting]').forEach((input) => {
+    input.checked = store.settings()[input.dataset.setting];
+    input.addEventListener('change', () => store.setSetting(input.dataset.setting, input.checked));
+  });
+}
+
+// ---------- Tabs: click, or use the arrow keys ----------
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = (tab) => tabs.forEach((t) => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
     });
+  });
 }
-
-// ===== REFRESH BUTTON =====
-document.getElementById("refreshBtn").addEventListener("click", () => {
-    renderEvents();
-    updateStatistics();
-    alert("Dashboard refreshed!");
-});
-
-// ===== LISTEN FOR EXTERNAL EVENTS UPDATES =====
-window.addEventListener('eventsUpdated', () => {
-    renderEvents();
-    updateStatistics();
-});
